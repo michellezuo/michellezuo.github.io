@@ -7,6 +7,9 @@ dist/
 inspiration/
 design-references/
 
+# my working answer sheet, not part of the site
+TO-FILL-IN.md
+
 .claude/
 .DS_Store
 .env*
