@@ -196,17 +196,21 @@ export const projects: Project[] = [
     team: '4-person team',
     tech: ['Next.js', 'React', 'TypeScript', 'Tailwind', 'Supabase', 'Python', 'GitHub Actions'],
     cover: { src: 'images/projects/duke-hoops.svg', alt: 'Placeholder frame for a Duke Hoops Intel screenshot' },
+    // TODO(Michelle): a screenshot of /players or /compare would replace the placeholder here.
     overview:
       'A searchable database of Duke men’s basketball: 194 players, 26 seasons, 932 games, ingested daily from ESPN. You can compare up to four players from different eras, browse a season, or search in plain English for something like at least 15 points and 8 rebounds. An unofficial fan and study project, not affiliated with Duke or ESPN.',
     motivation:
       'Statistics from different eras are not directly comparable, and most places that show them say nothing about where a number came from or when the rules changed underneath it.',
-    contributions: todo('Which parts of Duke Hoops Intel are yours? The repo has four contributors, so name your own work here.'),
+    contributions: [
+      'I built Phase 1, which is most of what the site is: the Python ingestion from ESPN, the Supabase schema and loader, the typed query layer every page reads through, and the pages themselves — home, the player database, player profiles, the season explorer, cross-era comparison and search — along with the charts and the daily GitHub Action that refreshes the data.',
+      'Teammates have extended it since: a record validator that checks every computed season against Sports-Reference, CI, unit tests, a tenting study mode, and interface fixes.',
+    ],
     approach:
       'Python ingests ESPN into JSON; the site reads Supabase when it is configured and falls back to a committed snapshot otherwise, so it runs with no credentials and no database. Every ingested row carries its source and the time it was retrieved, and a GitHub Action refreshes the snapshot daily.',
     challenges:
       'The sources disagree with each other. A validator checks every computed season record against Sports-Reference: one mismatch came from ESPN publishing a single game under two event IDs, another from two games missing from every ESPN endpoint. Missing values are shown as em-dashes rather than zeros, and a career total is null if any season is missing that statistic.',
     results: '194 players, 26 seasons, 932 games, 347 player-seasons and 828 game logs, each with source attribution. Calculated metrics are labelled as calculated.',
-    repo: todo('Duke Hoops Intel is private at the moment. Make it public and paste the URL here, or delete this line and the project will show without one.'),
+    repo: 'https://github.com/michellezuo/DukeHoops',
   },
   {
     slug: 'this-site',

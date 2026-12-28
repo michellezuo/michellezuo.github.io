@@ -64,8 +64,10 @@ export const research: Research[] = [
     cover: { src: 'images/research/adapt-vqe-runtime.svg', alt: 'Two bars comparing about 225 seconds per iteration before with about 64 seconds after' },
     question:
       'How do magic and entanglement build up as ADAPT-VQE constructs its ansatz, and does that depend on which operator pool it draws from?',
-    background:
+    background: [
       'Simulating molecules is one of the most promising uses of a quantum computer, and ADAPT-VQE builds its circuit one operator at a time instead of fixing the shape in advance. Magic and entanglement are the two resources that make a quantum state hard to simulate classically — so watching them accumulate says something about where the quantum advantage, if any, actually comes from.',
+      'Both resources have been studied this way for QAOA, a different quantum algorithm. Nobody had done it for ADAPT-VQE, where the circuit is grown rather than fixed, so there was no account of how the two resources build up or how they relate to which operator the algorithm picks next.',
+    ],
     role:
       'Research student. I built the framework that measures magic and entanglement at each iteration, profiled and sped up the implementation, automated the server setup, and co-authored the preprint. I met a faculty mentor and two other researchers every two weeks to iterate on the design.',
     methodology:
