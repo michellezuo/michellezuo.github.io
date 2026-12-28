@@ -1,0 +1,43 @@
+---
+import type { Photo } from '../data/types.ts';
+import { img } from '../lib/url.ts';
+import { stamp, frameId } from '../lib/content.ts';
+
+/** The clickable photo itself. Every gallery style wraps this, so the lightbox
+    hooks (the data- attributes) live in exactly one place. */
+interface Props {
+  photo: Photo;
+  index: number;
+  ratio?: string;
+  sizes?: string;
+  eager?: boolean;
+  class?: string;
+}
+const { photo: p, index, ratio, sizes, eager = false, class: cls = '' } = Astro.props;
+---
+<button
+  type="button"
+  class={`shot ${cls}`}
+  data-open={index}
+  data-src={img(p.file)}
+  data-title={p.title ?? ''}
+  data-caption={[p.caption, p.location].filter(Boolean).join(' · ')}
+  data-date={stamp(p.date)}
+  data-frame={frameId(index)}
+  data-link={p.link ? `${p.link.label}|${p.link.href}` : ''}
+>
+  <img
+    src={img(p.file)}
+    alt={p.alt ?? p.title ?? ''}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+    sizes={sizes}
+    style={ratio ? `aspect-ratio:${ratio};object-fit:cover` : undefined}
+  />
+  <slot />
+</button>
+
+<style>
+  .shot { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; text-align: left; color: inherit; }
+  .shot img { width: 100%; background: var(--paper-2); }
+</style>

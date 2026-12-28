@@ -1,0 +1,138 @@
+---
+import type { Photo } from '../data/types.ts';
+import PhotoButton from './PhotoButton.astro';
+import Lightbox from './Lightbox.astro';
+import { stamp } from '../lib/content.ts';
+
+/**
+ * From the Oven: photos pinned up as polaroids, with photobooth strips mixed in.
+ * A bake with `strip: 'name'` joins the strip of that name (in listed order);
+ * everything else is its own polaroid.
+ */
+interface Props { photos: (Photo & { strip?: string })[] }
+const { photos } = Astro.props;
+
+type Group =
+  | { kind: 'polaroid'; photo: Photo; index: number }
+  | { kind: 'strip'; name: string; items: { photo: Photo; index: number }[] };
+
+const groups: Group[] = [];
+const stripAt = new Map<string, number>();
+photos.forEach((photo, index) => {
+  if (!photo.strip) return groups.push({ kind: 'polaroid', photo, index });
+  const found = stripAt.get(photo.strip);
+  if (found === undefined) {
+    stripAt.set(photo.strip, groups.length);
+    groups.push({ kind: 'strip', name: photo.strip, items: [{ photo, index }] });
+  } else {
+    (groups[found] as Extract<Group, { kind: 'strip' }>).items.push({ photo, index });
+  }
+});
+
+/** Fixed, repeating tilts — a wall of pinned-up prints is never quite straight. */
+const TILT = ['-1.6deg', '1.2deg', '-0.8deg', '1.8deg', '-1.3deg', '0.9deg'];
+---
+<div class="keep" data-gallery>
+  {groups.map((g, gi) =>
+    g.kind === 'polaroid' ? (
+      <figure class="poly" data-shot style={`--tilt:${TILT[gi % TILT.length]}`}>
+        <PhotoButton photo={g.photo} index={g.index} ratio="1 / 1" eager={gi < 3} sizes="(max-width: 600px) 80vw, (max-width: 1000px) 40vw, 300px">
+          <figcaption class="poly__chin">
+            {g.photo.title && <span class="poly__title">{g.photo.title}</span>}
+            {(g.photo.caption || g.photo.date) && (
+              <span class="poly__note">{[g.photo.caption, stamp(g.photo.date)].filter(Boolean).join(' · ')}</span>
+            )}
+          </figcaption>
+        </PhotoButton>
+        {g.photo.link && (
+          <a class="poly__link" href={g.photo.link.href} target="_blank" rel="noopener">{g.photo.link.label} ↗</a>
+        )}
+      </figure>
+    ) : (
+      <figure class="strip" data-shot style={`--tilt:${TILT[gi % TILT.length]}`}>
+        <span class="strip__clip" aria-hidden="true"></span>
+        <div class="strip__frames">
+          {g.items.map(({ photo, index }) => (
+            <PhotoButton photo={photo} index={index} ratio="1 / 1" sizes="(max-width: 600px) 60vw, 230px">
+              <span class="strip__tag">{photo.title}</span>
+            </PhotoButton>
+          ))}
+        </div>
+        <figcaption class="strip__chin">{g.name}</figcaption>
+      </figure>
+    )
+  )}
+</div>
+
+<Lightbox />
+
+<style>
+  /* A wall of pinned-up prints: they stack into whichever column has room,
+     so the page stays packed however many bakes there are. */
+  .keep {
+    columns: 3 250px; column-gap: var(--space-5);
+    width: min(100%, 1060px); margin-inline: auto;
+    padding-block: var(--space-4) var(--space-5);
+  }
+
+  /* --- polaroid --- */
+  .poly, .strip {
+    break-inside: avoid; margin: 0 auto var(--space-5); background: #fffdf8; width: 100%; max-width: 300px;
+    padding: 0.85rem 0.85rem 0;
+    box-shadow: 0 1px 2px rgba(89, 75, 62, 0.16), 0 18px 34px -22px rgba(89, 75, 62, 0.6);
+    rotate: var(--tilt);
+    transition: rotate var(--t-slow) var(--ease), box-shadow var(--t-slow) var(--ease), translate var(--t-slow) var(--ease);
+  }
+  .poly:hover, .poly:focus-within, .strip:hover, .strip:focus-within {
+    rotate: 0deg; translate: 0 -4px;
+    box-shadow: 0 2px 4px rgba(89, 75, 62, 0.18), 0 30px 50px -24px rgba(89, 75, 62, 0.65);
+  }
+  .poly :global(.shot img), .strip :global(.shot img) { border-radius: 1px; }
+
+  .poly__chin { display: grid; gap: 0.15rem; padding: 0.95rem 0.15rem 1.5rem; }
+  .poly__title { font-family: var(--serif); font-size: 1.22rem; line-height: 1.15; color: var(--ink); }
+  .poly__note { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.07em; color: var(--ink-soft); }
+  .poly__link {
+    display: block; margin: -1rem 0.15rem 1.1rem;
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.12em; text-transform: uppercase; color: var(--olive-deep);
+  }
+
+  /* --- photobooth strip --- */
+  .strip { max-width: 250px; padding: 0.75rem 0.7rem 0; }
+  .strip__frames { display: grid; gap: 0.45rem; }
+  .strip :global(.shot) { position: relative; }
+  .strip__tag {
+    position: absolute; inset: auto 0 0; padding: 1.4rem 0.5rem 0.4rem;
+    font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.08em; color: #fff;
+    background: linear-gradient(to top, rgba(20, 18, 15, 0.72), transparent);
+    opacity: 0; transition: opacity var(--t-fast) var(--ease);
+  }
+  .strip :global(.shot:hover) .strip__tag, .strip :global(.shot:focus-visible) .strip__tag { opacity: 1; }
+  .strip__chin {
+    padding: 0.8rem 0.15rem 1.1rem; text-align: center;
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-soft);
+  }
+  /* the clip holding the strip up. In the flow, not absolute: inside a
+     multi-column wall an absolutely positioned child can land in the wrong
+     column fragment. */
+  .strip__clip {
+    display: block; position: relative; width: 2.6rem; height: 1.05rem;
+    margin: 0 auto 0.6rem; border-radius: 2px;
+    background: linear-gradient(#edeae3, #bdb8ae 55%, #8d887e);
+    box-shadow: 0 1px 3px rgba(89, 75, 62, 0.4);
+  }
+  .strip__clip::after {
+    content: ''; position: absolute; inset: 0.26rem 0.5rem auto; height: 0.18rem;
+    border-radius: 1px; background: rgba(89, 75, 62, 0.32);
+  }
+
+  .poly[hidden], .strip[hidden] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .poly, .strip { rotate: 0deg; }
+  }
+  @media (max-width: 600px) {
+    .keep { columns: 1; }
+    .poly, .strip { max-width: 290px; }
+  }
+</style>

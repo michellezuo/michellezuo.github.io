@@ -75,6 +75,8 @@ export interface Photo {
   alt?: string;
   /** Baking only: a recipe or inspiration link. */
   link?: Link;
+  /** Baking only: bakes sharing a name are pinned up together as one photobooth strip. */
+  strip?: string;
   /** true keeps the file in the folder but off the site. */
   hidden?: boolean;
 }

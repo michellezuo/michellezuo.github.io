@@ -1,7 +1,7 @@
 ---
 import Archive from '../layouts/Archive.astro';
 import PageHeader from '../components/PageHeader.astro';
-import Gallery from '../components/Gallery.astro';
+import PinBoard from '../components/PinBoard.astro';
 import { allPhotos, collectionOf } from '../lib/content.ts';
 import { collections } from '../data/photography.ts';
 
@@ -15,7 +15,7 @@ const photos = allPhotos.map((p) => ({ ...p, collection: collectionOf(p) }));
     lead="Photographs from travelling, from campus, and from my friends. Some of these still carry the date the camera burned into the corner. Click any frame to see it larger."
   />
   <div class="page roll">
-    <Gallery photos={photos} collections={collections} />
+    <PinBoard photos={photos} collections={collections} />
   </div>
 </Archive>
 

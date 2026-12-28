@@ -1,7 +1,7 @@
 ---
 import Archive from '../layouts/Archive.astro';
 import PageHeader from '../components/PageHeader.astro';
-import Gallery from '../components/Gallery.astro';
+import Keepsakes from '../components/Keepsakes.astro';
 import { allBakes } from '../lib/content.ts';
 ---
 <Archive title="From the Oven" description="Things Michelle Zuo has baked: tarts, thumbprints and a lot of banana bread.">
@@ -9,13 +9,13 @@ import { allBakes } from '../lib/content.ts';
     kicker="From the Oven"
     count={`${allBakes.length} bakes`}
     title="From the Oven"
-    lead="Baking is the one hobby that makes me measure anything carefully. This is not a recipe blog — just a record of what came out of the oven."
+    lead="Baking is the one hobby that makes me measure anything carefully. This is not a recipe blog — just a record of what came out of the oven, pinned up as it was taken."
   />
   <div class="page oven">
-    <Gallery photos={allBakes} square />
+    <Keepsakes photos={allBakes} />
   </div>
 </Archive>
 
 <style>
-  .oven { padding-block: var(--space-5); }
+  .oven { padding-block: var(--space-4) var(--space-5); }
 </style>

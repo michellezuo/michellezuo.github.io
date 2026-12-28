@@ -1,0 +1,95 @@
+---
+import type { Photo } from '../data/types.ts';
+import PhotoButton from './PhotoButton.astro';
+import Lightbox from './Lightbox.astro';
+import { stamp, frameId } from '../lib/content.ts';
+
+/** The Roll: a pin board. Photos keep their own proportions and fall into
+    whichever column has room, the way a pinboard fills up. */
+interface Props {
+  photos: (Photo & { collection?: string })[];
+  collections?: { id: string; label: string }[];
+}
+const { photos, collections } = Astro.props;
+---
+{collections && collections.length > 1 && (
+  <div class="board__filters no-print" role="group" aria-label="Collections">
+    <button type="button" class="chip" data-coll="" aria-pressed="true">All <span class="board__n">{photos.length}</span></button>
+    {collections.map((c) => {
+      const n = photos.filter((p) => p.collection === c.id).length;
+      return n > 0 ? (
+        <button type="button" class="chip" data-coll={c.id} aria-pressed="false">{c.label} <span class="board__n">{n}</span></button>
+      ) : null;
+    })}
+  </div>
+)}
+
+<div class="board" data-gallery>
+  {photos.map((p, i) => (
+    <figure class="pin" data-shot data-coll={p.collection ?? ''}>
+      <PhotoButton photo={p} index={i} eager={i < 4} sizes="(max-width: 600px) 92vw, (max-width: 1000px) 44vw, 23vw">
+        <span class="pin__veil" aria-hidden="true">
+          <span class="pin__id">{frameId(i)}</span>
+          <span class="pin__words">
+            {p.title && <span class="pin__title">{p.title}</span>}
+            {(p.location || p.caption || p.date) && (
+              <span class="pin__where">{[p.location, p.caption, stamp(p.date)].filter(Boolean).join(' · ')}</span>
+            )}
+          </span>
+        </span>
+      </PhotoButton>
+      <figcaption class="visually-hidden">
+        {[p.title, p.caption, p.location, stamp(p.date)].filter(Boolean).join(' · ')}
+      </figcaption>
+    </figure>
+  ))}
+</div>
+
+<p class="board__empty" data-gal-empty hidden>Nothing in that collection yet.</p>
+
+<Lightbox />
+
+<style>
+  .board__filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: var(--space-5); }
+  .chip {
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.08em;
+    padding: 0.35rem 0.7rem; border: 1px solid var(--line); border-radius: 99px;
+    background: transparent; color: var(--ink-soft); cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .chip:hover { border-color: var(--ink); color: var(--ink); }
+  .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .board__n { opacity: 0.6; margin-left: 0.3em; }
+
+  .board { columns: 4 250px; column-gap: var(--space-3); }
+  .pin { break-inside: avoid; margin: 0 0 var(--space-3); }
+  .pin[hidden] { display: none; }
+
+  .pin :global(.shot) { position: relative; border-radius: 10px; overflow: hidden; display: block; }
+  .pin :global(.shot img) {
+    border-radius: 10px; display: block;
+    transition: transform var(--t-slow) var(--ease), filter var(--t-slow) var(--ease);
+  }
+  .pin :global(.shot:hover img), .pin :global(.shot:focus-visible img) { transform: scale(1.03); filter: brightness(0.96); }
+
+  .pin__veil {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 0.7rem 0.8rem; opacity: 0; border-radius: 10px;
+    background: linear-gradient(to top, rgba(22, 19, 16, 0.82) 0%, rgba(22, 19, 16, 0.25) 42%, rgba(22, 19, 16, 0.08) 100%);
+    transition: opacity var(--t-fast) var(--ease);
+  }
+  .pin :global(.shot:hover) .pin__veil, .pin :global(.shot:focus-visible) .pin__veil { opacity: 1; }
+  .pin__id { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em; color: rgba(255, 255, 255, 0.82); }
+  .pin__words { display: grid; gap: 0.15rem; }
+  .pin__title { font-family: var(--serif); font-size: 1.25rem; line-height: 1.15; color: #fff; }
+  .pin__where { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.78); }
+
+  .board__empty { margin-block: var(--space-6); font-family: var(--mono); font-size: var(--t-small); color: var(--ink-soft); }
+
+  /* No hover on a touch screen, so the caption simply stays on, low and legible. */
+  @media (hover: none) {
+    .pin__veil { opacity: 1; background: linear-gradient(to top, rgba(22, 19, 16, 0.75) 0%, rgba(22, 19, 16, 0) 52%); }
+    .pin__id { display: none; }
+  }
+  @media (max-width: 600px) { .board { columns: 2 140px; } .pin__title { font-size: 1rem; } }
+</style>

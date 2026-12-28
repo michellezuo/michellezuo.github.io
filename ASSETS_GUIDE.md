@@ -63,6 +63,10 @@ To give it a title, a date or a place, add a line to `src/data/photography.ts`:
 }
 ```
 
+The Roll is laid out as a pin board: photos keep their own proportions and drop into whichever
+column has room, so portrait and landscape shots mix without being cropped. The title and place
+appear over the photo on hover, and stay visible on a phone. Nothing to configure — just add photos.
+
 - **`alt` matters.** It's what someone using a screen reader hears. Describe what's in the frame.
 - Photos appear in the order they're listed; ones with no line come last.
 - To hide one without deleting the file, add `hidden: true`.
@@ -74,7 +78,24 @@ To give it a title, a date or a place, add a line to `src/data/photography.ts`:
 
 **Folder:** `public/images/baking/`
 
-Same idea, in `src/data/baking.ts`. A bake can also carry a recipe link:
+Each bake is pinned up as a **polaroid**, tilted slightly, with its name on the chin.
+
+Give two or more bakes the same `strip: 'name'` and they're grouped into one **photobooth strip**
+instead, in the order you list them, with that name printed along the bottom:
+
+```ts
+{ file: 'baking/first-try.jpg',  title: 'First try',  strip: 'Croissants, three attempts', alt: '…' },
+{ file: 'baking/second-try.jpg', title: 'Second try', strip: 'Croissants, three attempts', alt: '…' },
+{ file: 'baking/third-try.jpg',  title: 'Third try',  strip: 'Croissants, three attempts', alt: '…' },
+```
+
+Strips work best with three or four photos of the same thing — a batch, or the same bake over time.
+Two is fine; more than about five makes a very long strip. Remove the `strip` line and that bake
+goes back to being its own polaroid.
+
+Both polaroids and strip frames are cropped square, so put the subject near the middle of the frame.
+
+Same idea otherwise, in `src/data/baking.ts`. A bake can also carry a recipe link:
 
 ```ts
 {
