@@ -1,0 +1,35 @@
+---
+import { img } from '../lib/url.ts';
+interface Props {
+  src?: string;
+  alt?: string;
+  caption?: string;
+  ratio?: string;
+  sizes?: string;
+  eager?: boolean;
+  label?: string;
+  class?: string;
+}
+const { src, alt = '', caption, ratio = '4 / 3', sizes, eager = false, label = 'Image to come', class: cls = '' } = Astro.props;
+---
+<figure class={`fig ${cls}`}>
+  {src ? (
+    <img
+      src={img(src)}
+      alt={alt}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      sizes={sizes}
+      style={`aspect-ratio:${ratio}`}
+    />
+  ) : (
+    <div class="placeholder" style={`aspect-ratio:${ratio}`}>{label}</div>
+  )}
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .fig { margin: 0; }
+  .fig img, .fig .placeholder { width: 100%; object-fit: cover; background: var(--paper-2); border: 1px solid var(--line); }
+  figcaption { margin-top: var(--space-2); font-family: var(--mono); font-size: var(--t-micro); line-height: 1.6; color: var(--ink-soft); letter-spacing: 0.02em; }
+</style>

@@ -1,0 +1,8 @@
+---
+import { isTodo, type Copy } from '../data/types.ts';
+import { paragraphs, DEV } from '../lib/content.ts';
+interface Props { value: Copy; class?: string }
+const { value, class: cls = 'prose' } = Astro.props;
+const gap = isTodo(value) ? value.todo : null;
+---
+{gap ? (DEV && <p class="todo">{gap}</p>) : <div class={cls}>{paragraphs(value).map((p) => <p>{p}</p>)}</div>}

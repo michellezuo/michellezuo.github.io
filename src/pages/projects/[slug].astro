@@ -1,0 +1,71 @@
+---
+import Archive from '../../layouts/Archive.astro';
+import DetailLayout from '../../components/DetailLayout.astro';
+import Section from '../../components/Section.astro';
+import Figure from '../../components/Figure.astro';
+import SkillsFooter from '../../components/SkillsFooter.astro';
+import { allProjects, DEV } from '../../lib/content.ts';
+import { isTodo } from '../../data/types.ts';
+
+export function getStaticPaths() {
+  const list = [...allProjects].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title));
+  return list.map((project, i) => ({
+    params: { slug: project.slug },
+    props: { project, prev: list[i - 1], next: list[i + 1] },
+  }));
+}
+const { project: p, prev, next } = Astro.props;
+
+const repoHref = typeof p.repo === 'string' ? p.repo : undefined;
+const facts = [
+  { label: 'Category', value: p.category },
+  { label: 'When', value: p.date },
+  ...(p.team && !isTodo(p.team) ? [{ label: 'Who', value: p.team }] : []),
+  ...(repoHref ? [{ label: 'Code', value: `<a href="${repoHref}" target="_blank" rel="noopener">GitHub ↗</a>` }] : []),
+  ...(p.demo ? [{ label: 'Live', value: `<a href="${p.demo.href}" target="_blank" rel="noopener">${p.demo.label} ↗</a>` }] : []),
+  ...(p.links ?? []).map((l) => ({ label: 'Link', value: `<a href="${l.href}" target="_blank" rel="noopener">${l.label} ↗</a>` })),
+];
+const gaps = [p.team, p.repo].filter(isTodo);
+---
+<Archive title={p.title} description={p.description} image={p.cover?.src ? `images/${p.cover.src.replace(/^images\//, '')}` : undefined}>
+  <DetailLayout
+    backHref="projects/" backLabel="All projects"
+    kicker={`Project · ${p.year}`} title={p.title} subtitle={p.subtitle}
+    facts={facts} cover={p.cover}
+    prev={prev && { href: `projects/${prev.slug}/`, title: prev.title }}
+    next={next && { href: `projects/${next.slug}/`, title: next.title }}
+  >
+    {DEV && gaps.map((g) => <p class="todo">{g.todo}</p>)}
+
+    <Section number="01" title="Overview" value={p.overview} />
+    <Section number="02" title="Why it exists" value={p.motivation} />
+    <Section number="03" title="What I did" value={p.contributions} />
+    <Section number="04" title="How it works" value={p.approach} />
+    <Section number="05" title="The hard part" value={p.challenges} />
+    <Section number="06" title="Where it got to" value={p.results}>
+      {(repoHref || p.demo) && (
+        <p class="links">
+          {repoHref && <a class="btn btn--quiet" href={repoHref} target="_blank" rel="noopener">Code on GitHub ↗</a>}
+          {p.demo && <a class="btn btn--quiet" href={p.demo.href} target="_blank" rel="noopener">{p.demo.label} ↗</a>}
+        </p>
+      )}
+    </Section>
+
+    {p.figures && p.figures.length > 0 && (
+      <section class="figs">
+        <h2 class="eyebrow">Screens</h2>
+        <div class="figs__grid">
+          {p.figures.map((f) => <Figure src={f.src} alt={f.alt} caption={f.caption} ratio="16 / 10" sizes="(max-width: 860px) 92vw, 46vw" />)}
+        </div>
+      </section>
+    )}
+
+    <SkillsFooter slot="skills" items={p.tech} />
+  </DetailLayout>
+</Archive>
+
+<style>
+  .links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+  .figs { border-top: 1px solid var(--line); padding-top: var(--space-4); }
+  .figs__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+</style>

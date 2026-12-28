@@ -1,0 +1,33 @@
+---
+import Copy from './Copy.astro';
+import { isTodo, type Copy as CopyType } from '../data/types.ts';
+import { DEV } from '../lib/content.ts';
+interface Props { number: string; title: string; value: CopyType }
+const { number, title, value } = Astro.props;
+const hide = isTodo(value) && !DEV;
+---
+{!hide && (
+  <section class="sec">
+    <div class="sec__label">
+      <span class="sec__num">{number}</span>
+      <h2>{title}</h2>
+    </div>
+    <div class="sec__body">
+      <Copy value={value} />
+      <slot />
+    </div>
+  </section>
+)}
+
+<style>
+  .sec { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+  .sec__label { display: flex; gap: var(--space-3); align-items: baseline; position: sticky; top: 90px; }
+  .sec__num { font-family: var(--mono); font-size: var(--t-micro); color: var(--ice-deep); letter-spacing: 0.12em; }
+  .sec__label h2 { font-size: 1.5rem; }
+  .sec__body { max-width: var(--measure); font-size: 1.03rem; }
+  .sec__body :global(p + p) { margin-top: 1.05em; }
+  @media (max-width: 900px) {
+    .sec { grid-template-columns: 1fr; gap: var(--space-3); }
+    .sec__label { position: static; }
+  }
+</style>

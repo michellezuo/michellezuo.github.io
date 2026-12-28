@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import Camera from '../components/Camera.astro';
+import { site } from '../data/site.ts';
+import { url } from '../lib/url.ts';
+---
+<Base title={site.name} bodyClass="start">
+  <main id="main" class="start__main">
+    <Camera />
+  </main>
+  <a class="start__skip no-print" href={url('archive/')}>Skip the camera and go straight in</a>
+
+  <style is:global>
+    body.start {
+      min-height: 100dvh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+      padding: clamp(1rem, 3vw, 2.5rem) 0 1.5rem;
+      background:
+        radial-gradient(120% 90% at 50% 0%, #faf7f1 0%, var(--paper) 46%, #ebe4d8 100%);
+    }
+    .start__main { width: 100%; display: flex; justify-content: center; }
+    .start__skip {
+      font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px;
+    }
+    .start__skip:hover { color: var(--ink); border-color: currentColor; }
+    @media (max-width: 760px) { body.start { display: block; padding: 0 0 1.5rem; } .start__skip { display: block; text-align: center; margin-top: 1.25rem; } }
+  </style>
+</Base>

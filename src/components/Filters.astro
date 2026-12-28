@@ -1,0 +1,141 @@
+---
+/** Search box plus filter groups. The script below filters [data-item] in the given container. */
+interface Props {
+  target: string;
+  /** A group with more than ~10 options becomes a select, so it doesn't become a wall of chips. */
+  groups: { name: string; label: string; options: string[] }[];
+  placeholder: string;
+  countLabel: string;
+}
+const AS_SELECT = 10;
+const { target, groups, placeholder, countLabel } = Astro.props;
+---
+<form class="filters no-print" data-filters data-target={target} role="search" aria-label="Filter">
+  <div class="filters__search">
+    <label class="visually-hidden" for="q">{placeholder}</label>
+    <input id="q" name="q" type="search" placeholder={placeholder} autocomplete="off" data-q />
+    <button type="button" class="filters__clear" data-clear hidden>Clear</button>
+  </div>
+
+  {groups.map((g) =>
+    g.options.length > AS_SELECT ? (
+      <p class="filters__group">
+        <label class="filters__legend" for={`f-${g.name}`}>{g.label}</label>
+        <select id={`f-${g.name}`} class="filters__select" data-select={g.name}>
+          <option value="">All ({g.options.length})</option>
+          {g.options.map((o) => <option value={o}>{o}</option>)}
+        </select>
+      </p>
+    ) : (
+      <fieldset class="filters__group">
+        <legend class="filters__legend">{g.label}</legend>
+        <div class="filters__chips">
+          <button type="button" class="chip" data-filter={g.name} data-value="" aria-pressed="true">All</button>
+          {g.options.map((o) => (
+            <button type="button" class="chip" data-filter={g.name} data-value={o} aria-pressed="false">{o}</button>
+          ))}
+        </div>
+      </fieldset>
+    )
+  )}
+
+  <p class="filters__count meta" data-count aria-live="polite" data-label={countLabel}></p>
+</form>
+
+<style>
+  .filters { border-block: 1px solid var(--line); padding-block: var(--space-4); margin-block: var(--space-5); display: grid; gap: var(--space-4); }
+  .filters__search { position: relative; display: flex; gap: var(--space-2); align-items: center; }
+  .filters__search input {
+    flex: 1; background: transparent; border: 0; border-bottom: 1px solid var(--line);
+    padding: 0.6rem 0.2rem; font-family: var(--serif); font-size: 1.35rem; color: var(--ink);
+  }
+  .filters__search input::placeholder { color: var(--ink-soft); opacity: 0.75; }
+  .filters__search input:focus { outline: none; border-bottom-color: var(--ink); }
+  .filters__clear {
+    background: none; border: 0; cursor: pointer; font-family: var(--mono); font-size: var(--t-micro);
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); text-decoration: underline;
+  }
+  .filters__group { border: 0; padding: 0; margin: 0; display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; }
+  .filters__legend {
+    float: left; padding: 0; margin-right: var(--space-3);
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft);
+  }
+  .filters__select {
+    font-family: var(--mono); font-size: var(--t-small); color: var(--ink);
+    background: transparent; border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 0.35rem 0.6rem; max-width: 100%;
+  }
+  .filters__select:hover { border-color: var(--ink); }
+  .filters__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip {
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.08em;
+    padding: 0.3rem 0.65rem; border: 1px solid var(--line); border-radius: 99px;
+    background: transparent; color: var(--ink-soft); cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .chip:hover { border-color: var(--ink); color: var(--ink); }
+  .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .filters__count { margin: 0; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('[data-filters]').forEach((form) => {
+    const list = document.querySelector<HTMLElement>(form.dataset.target ?? '');
+    if (!list) return;
+    const items = [...list.querySelectorAll<HTMLElement>('[data-item]')];
+    const search = form.querySelector<HTMLInputElement>('[data-q]');
+    const clear = form.querySelector<HTMLButtonElement>('[data-clear]');
+    const count = form.querySelector<HTMLElement>('[data-count]');
+    const empty = document.querySelector<HTMLElement>('[data-empty]');
+    const picked: Record<string, string> = {};
+
+    const apply = () => {
+      const q = (search?.value ?? '').trim().toLowerCase();
+      let shown = 0;
+      for (const item of items) {
+        const text = item.dataset.search ?? '';
+        const ok =
+          (!q || q.split(/\s+/).every((word) => text.includes(word))) &&
+          Object.entries(picked).every(([k, v]) => !v || (item.dataset[k] ?? '').split('|').includes(v));
+        item.hidden = !ok;
+        if (ok) shown++;
+      }
+      if (count) count.textContent = `${shown} of ${items.length} ${count.dataset.label}`;
+      if (empty) empty.hidden = shown > 0;
+      if (clear) clear.hidden = !q && Object.values(picked).every((v) => !v);
+    };
+
+    form.addEventListener('submit', (e) => e.preventDefault());
+    search?.addEventListener('input', apply);
+    clear?.addEventListener('click', () => {
+      if (search) search.value = '';
+      for (const k of Object.keys(picked)) picked[k] = '';
+      form.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.value === ''))
+      );
+      form.querySelectorAll<HTMLSelectElement>('[data-select]').forEach((s) => (s.value = ''));
+      apply();
+      search?.focus();
+    });
+
+    form.querySelectorAll<HTMLSelectElement>('[data-select]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        picked[sel.dataset.select!] = sel.value;
+        apply();
+      });
+    });
+
+    form.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.filter!;
+        picked[name] = btn.dataset.value ?? '';
+        form
+          .querySelectorAll<HTMLButtonElement>(`[data-filter="${name}"]`)
+          .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        apply();
+      });
+    });
+
+    apply();
+  });
+</script>

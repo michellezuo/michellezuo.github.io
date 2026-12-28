@@ -1,0 +1,55 @@
+/* Colour, type and spacing. Change a value here and it changes everywhere. */
+:root {
+  /* paper and ink */
+  --paper: #f5f1e8;
+  --paper-2: #e9e2d7;
+  --paper-3: #efe9df;
+  --ink: #594b3e;
+  --ink-soft: #81776b;
+  --line: #d9d1c5;
+  --line-soft: #e4ddd2;
+
+  /* accents: olive for emphasis, ice blue for the camera hardware */
+  --olive: #7c846b;
+  --olive-deep: #626a52;
+  --ice: #9bafbe;
+  --ice-deep: #6e869a;
+
+  /* the camera's own screen */
+  --lcd: #11100f;
+  --lcd-text: #f4f1ea;
+  --lcd-dim: #b9b2a6;
+
+  --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* one type scale, fluid between phone and desktop */
+  --t-display: clamp(2.9rem, 1.6rem + 5.6vw, 6rem);
+  --t-h1: clamp(2.3rem, 1.5rem + 3.4vw, 4rem);
+  --t-h2: clamp(1.7rem, 1.3rem + 1.7vw, 2.5rem);
+  --t-h3: clamp(1.15rem, 1.05rem + 0.5vw, 1.4rem);
+  --t-body: clamp(1rem, 0.97rem + 0.16vw, 1.08rem);
+  --t-small: 0.875rem;
+  --t-micro: 0.7rem;
+
+  --space-1: 0.5rem;
+  --space-2: 0.75rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.25rem;
+  --space-6: 3.5rem;
+  --space-7: 5.5rem;
+  --space-8: 8rem;
+
+  --measure: 64ch;
+  --page: 1240px;
+  --page-narrow: 980px;
+
+  --radius: 2px;
+  --shadow-soft: 0 1px 2px rgba(89, 75, 62, 0.06), 0 12px 32px -18px rgba(89, 75, 62, 0.35);
+  --shadow-lift: 0 2px 6px rgba(89, 75, 62, 0.08), 0 28px 60px -28px rgba(89, 75, 62, 0.45);
+  --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+  --t-fast: 140ms;
+  --t-slow: 420ms;
+}

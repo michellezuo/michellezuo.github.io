@@ -1,0 +1,84 @@
+---
+import { nav, site } from '../data/site.ts';
+import { url } from '../lib/url.ts';
+const here = Astro.url.pathname.replace(/\/+$/, '/');
+const active = (href: string) => {
+  const target = url(href).replace(/\/+$/, '/');
+  return target === here || (href !== 'archive/' && here.startsWith(target));
+};
+---
+<header class="nav no-print">
+  <div class="page nav__inner">
+    <a class="nav__name" href={url('archive/')}>{site.name}</a>
+
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="site-menu">
+      <span class="visually-hidden">Menu</span>
+      <span class="nav__bars" aria-hidden="true"></span>
+    </button>
+
+    <nav id="site-menu" class="nav__menu" aria-label="Main">
+      <ul>
+        {nav.map((item) => (
+          <li>
+            <a href={url(item.href)} aria-current={active(item.href) ? 'page' : undefined}>{item.label}</a>
+          </li>
+        ))}
+        <li><a href={url(site.resume)} target="_blank" rel="noopener">Resume ↗</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 64px; }
+  .nav__name { font-family: var(--serif); font-size: 1.4rem; text-decoration: none; letter-spacing: -0.01em; white-space: nowrap; }
+  .nav__menu ul { display: flex; gap: clamp(0.9rem, 2vw, 1.9rem); list-style: none; margin: 0; padding: 0; }
+  .nav__menu a {
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase;
+    text-decoration: none; color: var(--ink-soft); padding: 0.35rem 0; position: relative; white-space: nowrap;
+  }
+  .nav__menu a::after {
+    content: ''; position: absolute; left: 0; right: 100%; bottom: 0; border-bottom: 1px solid currentColor;
+    transition: right var(--t-fast) var(--ease);
+  }
+  .nav__menu a:hover, .nav__menu a[aria-current='page'] { color: var(--ink); }
+  .nav__menu a:hover::after, .nav__menu a[aria-current='page']::after { right: 0; }
+
+  .nav__toggle { display: none; background: none; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.55rem 0.7rem; cursor: pointer; }
+  .nav__bars, .nav__bars::before, .nav__bars::after { display: block; width: 18px; border-top: 1.5px solid var(--ink); }
+  .nav__bars { position: relative; height: 1.5px; }
+  .nav__bars::before, .nav__bars::after { content: ''; position: absolute; left: 0; }
+  .nav__bars::before { top: -6px; }
+  .nav__bars::after { top: 4px; }
+
+  @media (max-width: 860px) {
+    .nav__toggle { display: block; }
+    .nav__menu {
+      position: absolute; inset: 100% 0 auto; background: var(--paper);
+      border-bottom: 1px solid var(--line); display: none; padding: var(--space-3) 0 var(--space-4);
+    }
+    .nav__menu[data-open] { display: block; }
+    .nav__menu ul { flex-direction: column; gap: 0; width: min(100% - 2.5rem, var(--page)); margin-inline: auto; }
+    .nav__menu li + li { border-top: 1px solid var(--line-soft); }
+    .nav__menu a { display: block; padding: 0.85rem 0; font-size: var(--t-small); letter-spacing: 0.1em; }
+    .nav__menu a::after { display: none; }
+  }
+</style>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.nav__toggle');
+  const menu = document.querySelector<HTMLElement>('#site-menu');
+  const set = (open: boolean) => {
+    toggle?.setAttribute('aria-expanded', String(open));
+    if (open) menu?.setAttribute('data-open', ''); else menu?.removeAttribute('data-open');
+  };
+  toggle?.addEventListener('click', () => set(toggle.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+  menu?.addEventListener('click', (e) => { if ((e.target as HTMLElement).tagName === 'A') set(false); });
+</script>

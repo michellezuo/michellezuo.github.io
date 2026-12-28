@@ -1,0 +1,74 @@
+---
+import Figure from './Figure.astro';
+import { url } from '../lib/url.ts';
+interface Props {
+  backHref: string; backLabel: string;
+  kicker: string; title: string; subtitle: string;
+  facts: { label: string; value: string }[];
+  cover?: { src: string; alt: string; caption?: string };
+  prev?: { href: string; title: string }; next?: { href: string; title: string };
+}
+const { backHref, backLabel, kicker, title, subtitle, facts, cover, prev, next } = Astro.props;
+---
+<article class="detail">
+  <div class="page">
+    <a class="detail__back" href={url(backHref)}><span aria-hidden="true">←</span> {backLabel}</a>
+
+    <header class="detail__head">
+      <p class="eyebrow">{kicker}</p>
+      <h1>{title}</h1>
+      <p class="detail__sub">{subtitle}</p>
+    </header>
+
+    <dl class="detail__facts">
+      {facts.map((f) => (
+        <div><dt>{f.label}</dt><dd set:html={f.value} /></div>
+      ))}
+    </dl>
+
+    {cover && <Figure class="detail__cover" src={cover.src} alt={cover.alt} caption={cover.caption} ratio="16 / 9" eager sizes="(max-width: 1100px) 94vw, 1180px" />}
+
+    <div class="detail__body">
+      <slot />
+    </div>
+
+    <slot name="skills" />
+
+    {(prev || next) && (
+      <nav class="detail__nav" aria-label="More">
+        {prev ? <a href={url(prev.href)}><span class="meta">Previous</span><span>{prev.title}</span></a> : <span />}
+        {next && <a class="detail__next" href={url(next.href)}><span class="meta">Next</span><span>{next.title}</span></a>}
+      </nav>
+    )}
+  </div>
+</article>
+
+<style>
+  .detail { padding-block: var(--space-5) var(--space-6); }
+  .detail__back {
+    display: inline-block; font-family: var(--mono); font-size: var(--t-micro);
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); text-decoration: none;
+  }
+  .detail__back:hover { color: var(--ink); text-decoration: underline; }
+
+  .detail__head { margin-top: var(--space-5); max-width: 24ch; }
+  .detail__head h1 { margin-top: var(--space-3); max-width: 18ch; }
+  .detail__sub { font-family: var(--serif); font-style: italic; font-size: clamp(1.2rem, 1rem + 0.9vw, 1.7rem); color: var(--ink-soft); margin-top: var(--space-3); max-width: 34ch; }
+  .detail__head, .detail__sub { max-width: min(100%, 46ch); }
+
+  .detail__facts {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-4);
+    border-block: 1px solid var(--line); padding-block: var(--space-3); margin-block: var(--space-5);
+  }
+  .detail__facts dt { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+  .detail__facts dd { margin: 0.35rem 0 0; font-size: 0.98rem; line-height: 1.45; }
+  .detail__facts dd :global(a) { color: var(--olive-deep); }
+
+  .detail :global(.detail__cover) { margin-bottom: var(--space-6); }
+  .detail__body { display: grid; gap: var(--space-6); }
+
+  .detail__nav { display: flex; justify-content: space-between; gap: var(--space-4); border-top: 1px solid var(--line); margin-top: var(--space-7); padding-top: var(--space-4); }
+  .detail__nav a { display: grid; gap: 0.3rem; text-decoration: none; font-family: var(--serif); font-size: 1.3rem; max-width: 22ch; }
+  .detail__nav a:hover { color: var(--olive-deep); }
+  .detail__next { text-align: right; justify-items: end; }
+</style>

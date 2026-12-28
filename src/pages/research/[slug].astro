@@ -1,0 +1,78 @@
+---
+import Archive from '../../layouts/Archive.astro';
+import DetailLayout from '../../components/DetailLayout.astro';
+import Section from '../../components/Section.astro';
+import Figure from '../../components/Figure.astro';
+import SkillsFooter from '../../components/SkillsFooter.astro';
+import { allResearch, DEV } from '../../lib/content.ts';
+
+export function getStaticPaths() {
+  const list = [...allResearch].sort((a, b) => b.year - a.year);
+  return list.map((entry, i) => ({
+    params: { slug: entry.slug },
+    props: { entry, prev: list[i - 1], next: list[i + 1] },
+  }));
+}
+const { entry: r, prev, next } = Astro.props;
+
+const facts = [
+  { label: 'Status', value: r.status },
+  { label: 'Area', value: r.area },
+  { label: 'Where', value: r.affiliation },
+  { label: 'When', value: r.date },
+  ...(r.links ?? []).map((l) => ({ label: 'Link', value: `<a href="${l.href}" target="_blank" rel="noopener">${l.label} ↗</a>` })),
+];
+---
+<Archive title={r.title} description={r.description} image={r.cover?.src ? `images/${r.cover.src.replace(/^images\//, '')}` : undefined}>
+  <DetailLayout
+    backHref="research/" backLabel="All research"
+    kicker={`Research · ${r.status}`} title={r.title} subtitle={r.subtitle}
+    facts={facts} cover={r.cover}
+    prev={prev && { href: `research/${prev.slug}/`, title: prev.title }}
+    next={next && { href: `research/${next.slug}/`, title: next.title }}
+  >
+    <Section number="01" title="The question" value={r.question} />
+    <Section number="02" title="Background" value={r.background} />
+    <Section number="03" title="My role" value={r.role} />
+    <Section number="04" title="Methodology" value={r.methodology} />
+    <Section number="05" title="Technical approach" value={r.approach} />
+    <Section number="06" title="Findings" value={r.findings} />
+
+    {r.figures && r.figures.length > 0 && (
+      <section class="figs">
+        <h2 class="eyebrow">Figures</h2>
+        <div class="figs__grid">
+          {r.figures.map((f) => <Figure src={f.src} alt={f.alt} caption={f.caption} ratio="4 / 3" sizes="(max-width: 860px) 92vw, 31vw" />)}
+        </div>
+      </section>
+    )}
+
+    {r.papers.length > 0 && (
+      <section class="papers">
+        <h2 class="eyebrow">Papers</h2>
+        <ul>
+          {r.papers.map((paper) => (
+            <li>
+              <p class="papers__title">
+                {paper.href ? <a href={paper.href} target="_blank" rel="noopener">{paper.title} ↗</a> : paper.title}
+              </p>
+              <p class="papers__note">{paper.note}</p>
+              {DEV && paper.todo && <p class="todo">{paper.todo}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <SkillsFooter slot="skills" items={r.tech} />
+  </DetailLayout>
+</Archive>
+
+<style>
+  .figs, .papers { border-top: 1px solid var(--line); padding-top: var(--space-4); }
+  .figs__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+  .papers ul { list-style: none; padding: 0; margin-top: var(--space-4); display: grid; gap: var(--space-4); }
+  .papers li { border-left: 2px solid var(--line); padding-left: var(--space-3); }
+  .papers__title { font-family: var(--serif); font-size: 1.3rem; }
+  .papers__note { font-size: 0.95rem; color: var(--ink-soft); margin-top: 0.25rem; }
+</style>

@@ -1,0 +1,127 @@
+---
+import Archive from '../layouts/Archive.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Figure from '../components/Figure.astro';
+import { site, education, experience, activities, skills } from '../data/site.ts';
+import { url } from '../lib/url.ts';
+---
+<Archive title="About" description="Michelle Zuo: mathematics and computer science at Duke, research, and a camera.">
+  <PageHeader kicker="About" title="About me" />
+
+  <div class="page about">
+    <div class="about__top">
+      <div class="prose about__intro">
+        <p>
+          I’m Michelle Zuo, studying mathematics and computer science at Duke. I came in from
+          Thomas Jefferson High School for Science and Technology with a habit I haven’t shaken:
+          taking a question apart until the method is the interesting part.
+        </p>
+        <p>
+          That shows up in most of what I’ve worked on — a quantum search that is only as good as the
+          physics in its oracle, a turnout statistic that changes meaning depending on who you divide
+          by, a customer funnel whose timing is wrong until you work out which orders are lying to you.
+          Right now I’m analyzing data for ADYN at Duke Impact Investment Group, tutoring about 30
+          middle and high school students, and helping run HackDuke.
+        </p>
+        <p>
+          Away from that I take a lot of photographs, travel when I can, bake, and watch basketball —
+          enough of it to end up building a Duke basketball database. This site is an archive of all
+          of it.
+        </p>
+        <p class="about__links">
+          <a class="btn" href={url(site.resume)} target="_blank" rel="noopener">Resume (PDF) ↗</a>
+          <a class="btn btn--quiet" href={`mailto:${site.email}`}>Email me</a>
+        </p>
+      </div>
+      <Figure
+        class="about__photo" src="about/michelle.jpg"
+        alt="Portrait of Michelle Zuo" ratio="4 / 5" eager
+        caption="Durham, NC" sizes="(max-width: 900px) 92vw, 34vw"
+      />
+    </div>
+
+    <section class="block">
+      <h2 class="eyebrow">Education</h2>
+      {education.map((e) => (
+        <div class="row">
+          <div class="row__when meta">{e.dates}</div>
+          <div>
+            <h3>{e.school}</h3>
+            <p class="row__sub">{e.detail} · {e.place}</p>
+            <ul class="row__notes">{e.notes.map((n) => <li>{n}</li>)}</ul>
+          </div>
+        </div>
+      ))}
+    </section>
+
+    <section class="block">
+      <h2 class="eyebrow">Experience</h2>
+      {experience.map((x) => (
+        <div class="row">
+          <div class="row__when meta">{x.dates}</div>
+          <div>
+            <h3>{x.role}</h3>
+            <p class="row__sub">{x.org}</p>
+            <ul class="row__notes">{x.bullets.map((b) => <li>{b}</li>)}</ul>
+            {x.href && <p class="row__more"><a href={url(x.href)}>Read more →</a></p>}
+          </div>
+        </div>
+      ))}
+    </section>
+
+    <section class="block">
+      <h2 class="eyebrow">What I work with</h2>
+      <div class="skills">
+        {skills.map((s) => (
+          <div>
+            <h3 class="skills__label">{s.label}</h3>
+            <ul class="tags">{s.items.map((i) => <li class="tag">{i}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="eyebrow">Activities</h2>
+      <p class="activities">{activities.join(' · ')}</p>
+    </section>
+
+    <section class="block">
+      <h2 class="eyebrow">Outside of all that</h2>
+      <div class="interests">
+        <div><h3>Photography</h3><p>Mostly on a compact digital camera, which is where this site’s whole idea came from. <a href={url('the-roll/')}>The Roll →</a></p></div>
+        <div><h3>Travelling</h3><p>Beijing, Shanghai, Hong Kong, San Francisco, and the far end of Route 66.</p></div>
+        <div><h3>Baking</h3><p>Tarts, thumbprints and a great deal of banana bread. <a href={url('from-the-oven/')}>From the Oven →</a></p></div>
+        <div><h3>Basketball</h3><p>Duke games in person when I can get there, and a database of them when I can’t.</p></div>
+      </div>
+    </section>
+  </div>
+</Archive>
+
+<style>
+  .about { padding-block: var(--space-6) 0; }
+  .about__top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr); gap: var(--space-6); align-items: start; }
+  .about__intro { font-size: 1.08rem; }
+  .about__links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+
+  .block { margin-top: var(--space-7); }
+  .block > .eyebrow { margin-bottom: var(--space-4); }
+  .row { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--space-4); padding-block: var(--space-4); border-top: 1px solid var(--line-soft); }
+  .row:first-of-type { border-top: 0; padding-top: 0; }
+  .row__when { padding-top: 0.35rem; }
+  .row__sub { color: var(--ink-soft); font-family: var(--serif); font-style: italic; font-size: 1.1rem; }
+  .row__notes { margin: var(--space-2) 0 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; color: var(--ink-soft); font-size: 0.97rem; }
+  .row__notes li::marker { color: var(--olive); }
+  .row__more { margin-top: var(--space-2); font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.12em; text-transform: uppercase; }
+
+  .skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--space-4); }
+  .skills__label { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); font-weight: 400; margin-bottom: var(--space-2); }
+  .activities { font-family: var(--serif); font-size: 1.4rem; }
+  .interests { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--space-4); }
+  .interests p { color: var(--ink-soft); font-size: 0.97rem; margin-top: 0.3rem; }
+
+  @media (max-width: 900px) {
+    .about__top { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 1fr; gap: var(--space-2); }
+  }
+</style>

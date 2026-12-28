@@ -1,0 +1,13 @@
+---
+import Tags from './Tags.astro';
+interface Props { items: string[] }
+const { items } = Astro.props;
+---
+<section class="skills">
+  <h2 class="eyebrow">Skills & technologies</h2>
+  <Tags items={items} label="Skills and technologies" />
+</section>
+<style>
+  .skills { margin-top: var(--space-7); border-top: 1px solid var(--line); padding-top: var(--space-4); }
+  .skills h2 { font-family: var(--mono); font-weight: 400; font-size: var(--t-micro); margin-bottom: var(--space-3); }
+</style>

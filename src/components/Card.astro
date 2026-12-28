@@ -1,0 +1,57 @@
+---
+import Figure from './Figure.astro';
+import { url } from '../lib/url.ts';
+interface Props {
+  href: string; title: string; subtitle?: string; description: string;
+  kicker: string; year: number | string; tags: string[]; cover?: { src: string; alt: string };
+  ratio?: string; eager?: boolean; frame?: string;
+}
+const { href, title, subtitle, description, kicker, year, tags, cover, ratio = '4 / 3', eager = false, frame } = Astro.props;
+---
+<article class="card">
+  <a class="card__link" href={url(href)}>
+    <Figure src={cover?.src} alt={cover?.alt ?? ''} ratio={ratio} eager={eager} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 30vw" />
+    <div class="card__text">
+      <p class="card__meta">
+        <span>{kicker}</span>
+        <span class="card__dot" aria-hidden="true">·</span>
+        <span>{year}</span>
+        {frame && <span class="card__frame">{frame}</span>}
+      </p>
+      <h3 class="card__title">{title}</h3>
+      {subtitle && <p class="card__sub">{subtitle}</p>}
+      <p class="card__desc">{description}</p>
+      {tags.length > 0 && (
+        <ul class="tags card__tags">{tags.slice(0, 4).map((t) => <li class="tag">{t}</li>)}</ul>
+      )}
+      <span class="card__cta" aria-hidden="true">Open <span class="card__arrow">→</span></span>
+    </div>
+  </a>
+</article>
+
+<style>
+  .card { height: 100%; }
+  .card__link { display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; }
+  .card :global(.fig img), .card :global(.fig .placeholder) { transition: filter var(--t-slow) var(--ease), transform var(--t-slow) var(--ease); }
+  .card__link:hover :global(.fig img) { filter: saturate(1.06) brightness(1.02); transform: scale(1.012); }
+  .card :global(.fig) { overflow: hidden; }
+
+  .card__text { padding-top: var(--space-3); display: flex; flex-direction: column; flex: 1; }
+  .card__meta {
+    display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap;
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft);
+  }
+  .card__frame { margin-left: auto; color: var(--ice-deep); }
+  .card__title { font-family: var(--serif); font-weight: 500; font-size: 1.55rem; line-height: 1.12; letter-spacing: -0.01em; margin-top: 0.45rem; }
+  .card__link:hover .card__title { color: var(--olive-deep); }
+  .card__sub { font-family: var(--serif); font-style: italic; font-size: 1.05rem; color: var(--ink-soft); margin-top: 0.15rem; }
+  .card__desc { margin-top: 0.6rem; font-size: 0.95rem; color: var(--ink-soft); line-height: 1.6; }
+  .card__tags { margin-top: var(--space-3); }
+  .card__cta {
+    margin-top: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--line-soft);
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card__arrow { transition: transform var(--t-fast) var(--ease); }
+  .card__link:hover .card__arrow { transform: translateX(4px); }
+</style>

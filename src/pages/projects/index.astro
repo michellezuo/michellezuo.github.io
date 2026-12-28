@@ -1,0 +1,57 @@
+---
+import Archive from '../../layouts/Archive.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Card from '../../components/Card.astro';
+import Grid from '../../components/Grid.astro';
+import Filters from '../../components/Filters.astro';
+import { allProjects, years, techs, haystack, copyText, frameId } from '../../lib/content.ts';
+
+const categories = [...new Set(allProjects.map((p) => p.category))].sort();
+const list = [...allProjects].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title));
+---
+<Archive title="Projects" description="Projects by Michelle Zuo: quantum search, machine learning, iOS and the web.">
+  <PageHeader
+    kicker="Projects"
+    count={`${allProjects.length} entries`}
+    title="Things I’ve built"
+    lead="Hackathon weekends, coursework that got out of hand, and work that is still going. Search the titles, the descriptions or the technologies."
+  />
+
+  <div class="page">
+    <Filters
+      target="#project-list"
+      placeholder="Search projects, descriptions and technologies…"
+      countLabel="projects"
+      groups={[
+        { name: 'category', label: 'Category', options: categories },
+        { name: 'tech', label: 'Technology', options: techs(allProjects) },
+        { name: 'year', label: 'Year', options: years(allProjects).map(String) },
+      ]}
+    />
+
+    <Grid min="320px" class="list" id="project-list">
+      {list.map((p, i) => (
+        <div
+          data-item
+          data-category={p.category}
+          data-tech={p.tech.join('|')}
+          data-year={p.year}
+          data-search={haystack(p, [...p.tech, p.category, String(p.year), copyText(p.overview), typeof p.team === 'string' ? p.team : ''])}
+        >
+          <Card
+            href={`projects/${p.slug}/`} title={p.title} subtitle={p.subtitle} description={p.description}
+            kicker={p.category} year={p.year} tags={p.tech} cover={p.cover} eager={i < 2} frame={frameId(i)}
+          />
+        </div>
+      ))}
+    </Grid>
+
+    <p class="empty" data-empty hidden>Nothing matches that. Try fewer words, or clear the filters.</p>
+  </div>
+</Archive>
+
+<style>
+  .list { margin-top: var(--space-5); }
+  .list > div[hidden] { display: none; }
+  .empty { margin-block: var(--space-6); font-family: var(--mono); font-size: var(--t-small); color: var(--ink-soft); }
+</style>

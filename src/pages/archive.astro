@@ -1,0 +1,139 @@
+---
+import Archive from '../layouts/Archive.astro';
+import Card from '../components/Card.astro';
+import Grid from '../components/Grid.astro';
+import Figure from '../components/Figure.astro';
+import { site } from '../data/site.ts';
+import { allProjects, allResearch, allPhotos, allBakes, frameId } from '../lib/content.ts';
+import { url, img } from '../lib/url.ts';
+
+const featuredProjects = allProjects.filter((p) => p.featured).slice(0, 3);
+const featuredResearch = allResearch.filter((r) => r.featured).slice(0, 2);
+const strip = allPhotos.slice(0, 6);
+const bakes = allBakes.slice(0, 3);
+---
+<Archive title="The Archive" description={site.description}>
+  <section class="intro">
+    <div class="page">
+      <p class="eyebrow">The archive · {allProjects.length + allResearch.length} entries</p>
+      <h1 class="intro__h1">A collection of things<br />I’ve made, explored,<br />and captured.</h1>
+      <div class="intro__grid">
+        <p class="intro__lead">
+          I’m Michelle, studying mathematics and computer science at Duke. I like problems where the
+          method is the interesting part: a quantum search that only helps if the oracle is right, a
+          turnout statistic that changes meaning with its denominator, a funnel whose timing lies
+          until you find out why.
+        </p>
+        <dl class="intro__facts">
+          <div><dt>Now</dt><dd>Duke University, class of 2030</dd></div>
+          <div><dt>Working on</dt><dd>Data analysis for ADYN at DIIG</dd></div>
+          <div><dt>Looking for</dt><dd>Software engineering & research internships</dd></div>
+          <div><dt>Elsewhere</dt><dd><a href={site.github} target="_blank" rel="noopener">GitHub ↗</a> · <a href={site.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a> · <a href={url(site.resume)} target="_blank" rel="noopener">Resume ↗</a></dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="page">
+      <div class="band__head">
+        <h2>Selected projects</h2>
+        <a class="band__all" href={url('projects/')}>All {allProjects.length} projects →</a>
+      </div>
+      <Grid min="320px">
+        {featuredProjects.map((p, i) => (
+          <Card
+            href={`projects/${p.slug}/`} title={p.title} subtitle={p.subtitle} description={p.description}
+            kicker={p.category} year={p.year} tags={p.tech} cover={p.cover} eager={i === 0} frame={frameId(i)}
+          />
+        ))}
+      </Grid>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="page">
+      <div class="band__head">
+        <h2>Research</h2>
+        <a class="band__all" href={url('research/')}>All {allResearch.length} →</a>
+      </div>
+      <Grid min="380px">
+        {featuredResearch.map((r) => (
+          <Card
+            href={`research/${r.slug}/`} title={r.title} subtitle={r.subtitle} description={r.description}
+            kicker={r.status} year={r.year} tags={r.tech} cover={r.cover} ratio="16 / 10"
+          />
+        ))}
+      </Grid>
+    </div>
+  </section>
+
+  <section class="band band--tint">
+    <div class="page">
+      <div class="band__head">
+        <h2>The Roll</h2>
+        <a class="band__all" href={url('the-roll/')}>Open the roll →</a>
+      </div>
+      <p class="band__lead">Photographs from travelling, from campus, and from the people I like being around.</p>
+      <ul class="strip">
+        {strip.map((p, i) => (
+          <li>
+            <a href={url('the-roll/')}>
+              <img src={img(p.file)} alt={p.alt ?? p.title ?? ''} loading="lazy" sizes="(max-width: 700px) 40vw, 16vw" />
+              <span class="strip__id">{frameId(i)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="page oven">
+      <div>
+        <div class="band__head">
+          <h2>From the Oven</h2>
+          <a class="band__all" href={url('from-the-oven/')}>See what’s baking →</a>
+        </div>
+        <p class="band__lead">
+          I bake. It is the other thing I photograph, and the one hobby that makes me measure anything carefully.
+        </p>
+      </div>
+      <Grid min="180px">
+        {bakes.map((b) => <Figure src={b.file} alt={b.alt ?? b.title ?? ''} ratio="1 / 1" caption={b.title} sizes="25vw" />)}
+      </Grid>
+    </div>
+  </section>
+</Archive>
+
+<style>
+  .intro { padding-block: var(--space-7) var(--space-6); }
+  .intro__h1 { font-size: var(--t-display); margin-top: var(--space-4); }
+  .intro__grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-5); align-items: start; }
+  .intro__lead { font-size: 1.15rem; max-width: 56ch; color: var(--ink-soft); }
+  .intro__facts { display: grid; gap: var(--space-3); border-top: 1px solid var(--line); padding-top: var(--space-3); }
+  .intro__facts div { display: grid; grid-template-columns: 9rem 1fr; gap: var(--space-3); align-items: baseline; }
+  .intro__facts dt { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+  .intro__facts dd { margin: 0; font-size: 0.98rem; }
+
+  .band { padding-block: var(--space-6); border-top: 1px solid var(--line); }
+  .band--tint { background: var(--paper-3); }
+  .band__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4); }
+  .band__all { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; color: var(--ink-soft); white-space: nowrap; }
+  .band__all:hover { color: var(--ink); text-decoration: underline; }
+  .band__lead { max-width: var(--measure); color: var(--ink-soft); margin: calc(var(--space-4) * -1) 0 var(--space-4); }
+
+  .strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-2); list-style: none; padding: 0; }
+  .strip a { position: relative; display: block; }
+  .strip img { aspect-ratio: 1 / 1; width: 100%; object-fit: cover; border: 1px solid var(--line); filter: saturate(0.94); transition: filter var(--t-slow) var(--ease); }
+  .strip a:hover img { filter: saturate(1.05); }
+  .strip__id { position: absolute; left: 6px; bottom: 6px; font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
+
+  .oven { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--space-6); align-items: start; }
+
+  @media (max-width: 900px) {
+    .intro__grid, .oven { grid-template-columns: 1fr; gap: var(--space-5); }
+    .strip { grid-template-columns: repeat(3, 1fr); }
+    .intro__facts div { grid-template-columns: 7.5rem 1fr; }
+  }
+</style>

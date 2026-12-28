@@ -1,0 +1,176 @@
+---
+import Base from '../layouts/Base.astro';
+import Figure from '../components/Figure.astro';
+import { site, education, experience, skills } from '../data/site.ts';
+import { recruiterProjects } from '../data/site.ts';
+import { allProjects, allResearch } from '../lib/content.ts';
+import { url } from '../lib/url.ts';
+
+const picked = recruiterProjects
+  .map((slug) => allProjects.find((p) => p.slug === slug))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+---
+<Base title="Recruiter mode" description="Michelle Zuo — the short version: education, projects, research, skills and resume." bodyClass="rec">
+  <header class="rec__bar no-print">
+    <div class="page rec__bar-inner">
+      <span class="meta meta--ice">Recruiter mode · the short version</span>
+      <nav aria-label="Recruiter">
+        <a href="#projects">Projects</a>
+        <a href="#research">Research</a>
+        <a href="#skills">Skills</a>
+        <a href="#contact">Contact</a>
+        <a href={url('archive/')}>Full archive →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page rec__main">
+    <section class="rec__hero">
+      <div>
+        <h1>{site.name}</h1>
+        <p class="rec__lead">
+          Mathematics and computer science at Duke (class of 2030). Research in quantum algorithms and
+          electoral geography, with an arXiv preprint under review; applied data work for a YC-backed
+          startup; and projects I’ve shipped end to end. Looking for software engineering and research
+          internships.
+        </p>
+        <p class="rec__actions">
+          <a class="btn btn--solid" href={url(site.resume)} target="_blank" rel="noopener">Download resume (PDF)</a>
+          <a class="btn" href={`mailto:${site.email}`}>{site.email}</a>
+          <a class="btn btn--quiet" href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
+          <a class="btn btn--quiet" href={site.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
+        </p>
+      </div>
+      <Figure class="rec__photo" src="about/michelle.jpg" alt="Portrait of Michelle Zuo" ratio="1 / 1" eager sizes="220px" />
+    </section>
+
+    <section class="rec__sec">
+      <h2 class="eyebrow">Education</h2>
+      {education.map((e) => (
+        <div class="rec__row">
+          <div><strong>{e.school}</strong><span class="rec__dim"> — {e.detail}</span></div>
+          <div class="meta">{e.dates}</div>
+        </div>
+      ))}
+    </section>
+
+    <section class="rec__sec">
+      <h2 class="eyebrow">Experience</h2>
+      {experience.map((x) => (
+        <div class="rec__item">
+          <div class="rec__row">
+            <div><strong>{x.role}</strong><span class="rec__dim"> — {x.org}</span></div>
+            <div class="meta">{x.dates}</div>
+          </div>
+          <ul>{x.bullets.map((b) => <li>{b}</li>)}</ul>
+        </div>
+      ))}
+    </section>
+
+    <section class="rec__sec" id="projects">
+      <h2 class="eyebrow">Selected projects</h2>
+      <div class="rec__cards">
+        {picked.map((p) => (
+          <article class="rec__card">
+            <div class="rec__row">
+              <h3><a href={url(`projects/${p.slug}/`)}>{p.title}</a></h3>
+              <span class="meta">{p.date}</span>
+            </div>
+            <p>{p.description}</p>
+            <ul class="tags">{p.tech.slice(0, 6).map((t) => <li class="tag">{t}</li>)}</ul>
+            <p class="rec__card-links">
+              <a href={url(`projects/${p.slug}/`)}>Details →</a>
+              {typeof p.repo === 'string' && <a href={p.repo} target="_blank" rel="noopener">Code ↗</a>}
+              {p.demo && <a href={p.demo.href} target="_blank" rel="noopener">Live ↗</a>}
+            </p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="rec__sec" id="research">
+      <h2 class="eyebrow">Research</h2>
+      {allResearch.map((r) => (
+        <div class="rec__item">
+          <div class="rec__row">
+            <div><strong><a href={url(`research/${r.slug}/`)}>{r.title}</a></strong><span class="rec__dim"> — {r.affiliation}</span></div>
+            <div class="meta">{r.status} · {r.date}</div>
+          </div>
+          <p>{r.description}</p>
+          {r.papers.filter((p) => p.href).map((p) => (
+            <p class="rec__paper"><a href={p.href} target="_blank" rel="noopener">{p.title} ↗</a> <span class="rec__dim">{p.note}</span></p>
+          ))}
+        </div>
+      ))}
+    </section>
+
+    <section class="rec__sec" id="skills">
+      <h2 class="eyebrow">Technical skills</h2>
+      <dl class="rec__skills">
+        {skills.map((s) => (
+          <div><dt>{s.label}</dt><dd>{s.items.join(' · ')}</dd></div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="rec__sec" id="contact">
+      <h2 class="eyebrow">Contact</h2>
+      <ul class="rec__contact">
+        <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+        <li><a href={site.github} target="_blank" rel="noopener">github.com/michellezuo ↗</a></li>
+        <li><a href={site.linkedin} target="_blank" rel="noopener">linkedin.com/in/michellezuo ↗</a></li>
+        <li><a href={url(site.resume)} target="_blank" rel="noopener">Resume (PDF) ↗</a></li>
+      </ul>
+      <p class="rec__full no-print">
+        There’s a longer version with photography and baking in it:
+        <a href={url('archive/')}>the full archive →</a>
+      </p>
+    </section>
+  </main>
+</Base>
+
+<style is:global>
+  body.rec { background: var(--paper); }
+  .rec__bar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .rec__bar-inner { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; min-height: 56px; }
+  .rec__bar nav { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+  .rec__bar a { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; color: var(--ink-soft); }
+  .rec__bar a:hover { color: var(--ink); }
+
+  .rec__main { padding-block: var(--space-6) var(--space-7); max-width: 1000px; }
+  .rec__hero { display: flex; gap: var(--space-5); align-items: start; justify-content: space-between; }
+  .rec__hero h1 { font-size: var(--t-h1); }
+  .rec__lead { max-width: 60ch; margin-top: var(--space-3); color: var(--ink-soft); font-size: 1.05rem; }
+  .rec__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+  .rec__hero .fig { width: 200px; flex: none; }
+
+  .rec__sec { margin-top: var(--space-6); border-top: 1px solid var(--line); padding-top: var(--space-4); }
+  .rec__sec > .eyebrow { margin-bottom: var(--space-3); }
+  .rec__row { display: flex; gap: var(--space-3); justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
+  .rec__row h3 { font-size: 1.1rem; }
+  .rec__dim { color: var(--ink-soft); font-weight: 400; }
+  .rec__item { padding-block: var(--space-3); border-top: 1px solid var(--line-soft); }
+  .rec__item:first-of-type { border-top: 0; }
+  .rec__item ul { margin: var(--space-2) 0 0; padding-left: 1.1rem; color: var(--ink-soft); font-size: 0.95rem; display: grid; gap: 0.3rem; }
+  .rec__item p { color: var(--ink-soft); font-size: 0.97rem; margin-top: 0.3rem; }
+  .rec__paper { font-size: 0.9rem !important; }
+
+  .rec__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-4); }
+  .rec__card { border: 1px solid var(--line); padding: var(--space-4); display: grid; gap: var(--space-2); align-content: start; }
+  .rec__card p { color: var(--ink-soft); font-size: 0.95rem; }
+  .rec__card-links { display: flex; gap: var(--space-3); font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.12em; text-transform: uppercase; }
+
+  .rec__skills { display: grid; gap: var(--space-3); }
+  .rec__skills div { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-3); }
+  .rec__skills dt { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+  .rec__skills dd { margin: 0; font-size: 0.97rem; }
+
+  .rec__contact { list-style: none; padding: 0; display: grid; gap: 0.4rem; font-family: var(--mono); font-size: var(--t-small); }
+  .rec__full { margin-top: var(--space-4); color: var(--ink-soft); font-size: 0.95rem; }
+
+  @media (max-width: 760px) {
+    .rec__hero { flex-direction: column-reverse; }
+    .rec__hero .fig { width: 140px; }
+    .rec__skills div { grid-template-columns: 1fr; gap: 0.2rem; }
+  }
+</style>

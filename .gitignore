@@ -1,2 +1,12 @@
+# build output and dependencies
+node_modules/
+dist/
+.astro/
+
+# moodboards: other people's images, never published (this repo is public)
 inspiration/
+design-references/
+
 .claude/
+.DS_Store
+.env*

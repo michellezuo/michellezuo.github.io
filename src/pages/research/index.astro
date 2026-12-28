@@ -1,0 +1,57 @@
+---
+import Archive from '../../layouts/Archive.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Card from '../../components/Card.astro';
+import Grid from '../../components/Grid.astro';
+import Filters from '../../components/Filters.astro';
+import { allResearch, years, techs, haystack, copyText } from '../../lib/content.ts';
+
+const statuses = [...new Set(allResearch.map((r) => r.status))];
+const list = [...allResearch].sort((a, b) => b.year - a.year);
+---
+<Archive title="Research" description="Research by Michelle Zuo: electoral geography, quantum chemistry algorithms, and hazard loss.">
+  <PageHeader
+    kicker="Research"
+    count={`${allResearch.length} entries`}
+    title="Questions I’ve worked on"
+    lead="Each entry says plainly where it stands: a preprint under review is not a publication, and ongoing work is not a result."
+  />
+
+  <div class="page">
+    <Filters
+      target="#research-list"
+      placeholder="Search research, methods and tools…"
+      countLabel="entries"
+      groups={[
+        { name: 'status', label: 'Status', options: statuses },
+        { name: 'tech', label: 'Method or tool', options: techs(allResearch) },
+        { name: 'year', label: 'Year', options: years(allResearch).map(String) },
+      ]}
+    />
+
+    <Grid min="400px" class="list" id="research-list">
+      {list.map((r) => (
+        <div
+          data-item
+          data-status={r.status}
+          data-tech={r.tech.join('|')}
+          data-year={r.year}
+          data-search={haystack(r, [...r.tech, r.area, r.affiliation, String(r.year), copyText(r.question), copyText(r.background)])}
+        >
+          <Card
+            href={`research/${r.slug}/`} title={r.title} subtitle={r.subtitle} description={r.description}
+            kicker={`${r.status} · ${r.affiliation}`} year={r.year} tags={r.tech} cover={r.cover} ratio="16 / 10"
+          />
+        </div>
+      ))}
+    </Grid>
+
+    <p class="empty" data-empty hidden>Nothing matches that. Try fewer words, or clear the filters.</p>
+  </div>
+</Archive>
+
+<style>
+  .list { margin-top: var(--space-5); }
+  .list > div[hidden] { display: none; }
+  .empty { margin-block: var(--space-6); font-family: var(--mono); font-size: var(--t-small); color: var(--ink-soft); }
+</style>

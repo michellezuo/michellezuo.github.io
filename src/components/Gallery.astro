@@ -1,0 +1,184 @@
+---
+import type { Photo } from '../data/types.ts';
+import { img } from '../lib/url.ts';
+import { stamp, frameId } from '../lib/content.ts';
+
+interface Props {
+  photos: (Photo & { collection?: string })[];
+  /** Filter chips. Leave out for a single-collection gallery. */
+  collections?: { id: string; label: string }[];
+  /** Used by the page that renders the gallery for its heading count. */
+  countLabel?: string;
+  square?: boolean;
+}
+const { photos, collections, square = false } = Astro.props;
+---
+{collections && collections.length > 1 && (
+  <div class="gal__filters no-print" role="group" aria-label="Collections">
+    <button type="button" class="chip" data-coll="" aria-pressed="true">All <span class="gal__n">{photos.length}</span></button>
+    {collections.map((c) => {
+      const n = photos.filter((p) => p.collection === c.id).length;
+      return n > 0 ? <button type="button" class="chip" data-coll={c.id} aria-pressed="false">{c.label} <span class="gal__n">{n}</span></button> : null;
+    })}
+  </div>
+)}
+
+<ul class={`gal ${square ? 'gal--square' : ''}`} data-gallery>
+  {photos.map((p, i) => (
+    <li data-shot data-coll={p.collection ?? ''}>
+      <button
+        type="button"
+        data-open={i}
+        data-src={img(p.file)}
+        data-title={p.title ?? ''}
+        data-caption={[p.caption, p.location].filter(Boolean).join(' · ')}
+        data-date={stamp(p.date)}
+        data-frame={frameId(i)}
+        data-link={p.link ? `${p.link.label}|${p.link.href}` : ''}
+      >
+        <img src={img(p.file)} alt={p.alt ?? p.title ?? ''} loading={i < 4 ? 'eager' : 'lazy'} decoding="async" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 23vw" />
+        <span class="gal__cap">
+          <span class="gal__id">{frameId(i)}</span>
+          {p.title && <span class="gal__title">{p.title}</span>}
+          {(p.location || p.date) && <span class="gal__sub">{[p.location, stamp(p.date)].filter(Boolean).join(' · ')}</span>}
+        </span>
+      </button>
+    </li>
+  ))}
+</ul>
+
+<p class="gal__empty" data-gal-empty hidden>Nothing in that collection yet.</p>
+
+<dialog class="light" data-lightbox aria-label="Photo viewer">
+  <div class="light__frame">
+    <img data-light-img src="" alt="" />
+    <div class="light__bar">
+      <p class="light__meta">
+        <span data-light-frame class="light__id"></span>
+        <span data-light-title></span>
+        <span data-light-caption class="light__dim"></span>
+        <span data-light-date class="light__dim"></span>
+        <a data-light-link class="light__link" href="#" target="_blank" rel="noopener" hidden></a>
+      </p>
+      <div class="light__controls">
+        <button type="button" data-light-prev aria-label="Previous photo">←</button>
+        <span data-light-count class="light__dim"></span>
+        <button type="button" data-light-next aria-label="Next photo">→</button>
+        <button type="button" data-light-close aria-label="Close viewer">✕</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .gal__filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: var(--space-5); }
+  .chip {
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.08em;
+    padding: 0.35rem 0.7rem; border: 1px solid var(--line); border-radius: 99px;
+    background: transparent; color: var(--ink-soft); cursor: pointer;
+  }
+  .chip:hover { border-color: var(--ink); color: var(--ink); }
+  .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .gal__n { opacity: 0.6; margin-left: 0.3em; }
+
+  .gal { columns: 4 260px; column-gap: var(--space-4); list-style: none; padding: 0; }
+  .gal li { break-inside: avoid; margin-bottom: var(--space-4); }
+  .gal li[hidden] { display: none; }
+  .gal--square { columns: unset; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--space-4); }
+  .gal button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; text-align: left; }
+  .gal img { width: 100%; border: 1px solid var(--line); background: var(--paper-2); transition: filter var(--t-slow) var(--ease); }
+  .gal--square img { aspect-ratio: 1 / 1; object-fit: cover; }
+  .gal button:hover img { filter: brightness(1.03) saturate(1.05); }
+  .gal__cap { display: grid; gap: 0.1rem; padding-top: var(--space-2); }
+  .gal__id { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em; color: var(--ice-deep); }
+  .gal__title { font-family: var(--serif); font-size: 1.1rem; line-height: 1.2; }
+  .gal__sub { font-family: var(--mono); font-size: var(--t-micro); color: var(--ink-soft); letter-spacing: 0.06em; }
+  .gal__empty { margin-block: var(--space-6); font-family: var(--mono); font-size: var(--t-small); color: var(--ink-soft); }
+
+  .light { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100dvh; width: min(94vw, 1200px); color: var(--lcd-text); }
+  .light::backdrop { background: rgba(26, 23, 20, 0.92); }
+  .light__frame { background: #15140f; border: 1px solid #3a352e; }
+  .light__frame img { width: 100%; max-height: 78dvh; object-fit: contain; background: #0c0b09; }
+  .light__bar { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; align-items: center; padding: var(--space-3); border-top: 1px solid #3a352e; }
+  .light__meta { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: baseline; font-family: var(--mono); font-size: var(--t-small); }
+  .light__id { color: #c7d2b6; letter-spacing: 0.12em; }
+  .light__dim { color: var(--lcd-dim); font-size: var(--t-micro); letter-spacing: 0.1em; }
+  .light__link { color: #c7d2b6; font-size: var(--t-micro); letter-spacing: 0.1em; text-transform: uppercase; }
+  .light__controls { display: flex; gap: 0.3rem; align-items: center; }
+  .light__controls button {
+    background: transparent; border: 1px solid #4a443b; color: var(--lcd-text); cursor: pointer;
+    width: 2.3rem; height: 2.3rem; font-family: var(--mono); line-height: 1;
+  }
+  .light__controls button:hover { background: #2a2721; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((gal) => {
+    const box =
+      gal.parentElement?.querySelector<HTMLDialogElement>('[data-lightbox]') ??
+      document.querySelector<HTMLDialogElement>('[data-lightbox]');
+    const shots = [...gal.querySelectorAll<HTMLElement>('[data-shot]')];
+    const buttons = [...gal.querySelectorAll<HTMLButtonElement>('[data-open]')];
+    const empty = gal.parentElement?.querySelector<HTMLElement>('[data-gal-empty]');
+    const filters = gal.parentElement?.querySelectorAll<HTMLButtonElement>('button[data-coll]');
+    if (!box) return;
+
+    const el = {
+      img: box.querySelector<HTMLImageElement>('[data-light-img]')!,
+      title: box.querySelector<HTMLElement>('[data-light-title]')!,
+      caption: box.querySelector<HTMLElement>('[data-light-caption]')!,
+      date: box.querySelector<HTMLElement>('[data-light-date]')!,
+      frame: box.querySelector<HTMLElement>('[data-light-frame]')!,
+      count: box.querySelector<HTMLElement>('[data-light-count]')!,
+      link: box.querySelector<HTMLAnchorElement>('[data-light-link]')!,
+    };
+    let order: HTMLButtonElement[] = buttons;
+    let at = 0;
+
+    const show = (i: number) => {
+      at = (i + order.length) % order.length;
+      const b = order[at];
+      el.img.src = b.dataset.src ?? '';
+      el.img.alt = b.querySelector('img')?.alt ?? '';
+      el.title.textContent = b.dataset.title ?? '';
+      el.caption.textContent = b.dataset.caption ?? '';
+      el.date.textContent = b.dataset.date ?? '';
+      el.frame.textContent = b.dataset.frame ?? '';
+      el.count.textContent = `${at + 1} / ${order.length}`;
+      const [label, href] = (b.dataset.link || '').split('|');
+      el.link.hidden = !href;
+      if (href) { el.link.href = href; el.link.textContent = `${label} ↗`; }
+    };
+
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        order = buttons.filter((x) => !x.closest<HTMLElement>('[data-shot]')?.hidden);
+        show(order.indexOf(b));
+        box.showModal();
+      })
+    );
+
+    box.querySelector('[data-light-next]')?.addEventListener('click', () => show(at + 1));
+    box.querySelector('[data-light-prev]')?.addEventListener('click', () => show(at - 1));
+    box.querySelector('[data-light-close]')?.addEventListener('click', () => box.close());
+    box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+    box.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); show(at + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); show(at - 1); }
+    });
+
+    filters?.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const want = btn.dataset.coll ?? '';
+        filters.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        let shown = 0;
+        shots.forEach((s) => {
+          const ok = !want || s.dataset.coll === want;
+          s.hidden = !ok;
+          if (ok) shown++;
+        });
+        if (empty) empty.hidden = shown > 0;
+      })
+    );
+  });
+</script>
