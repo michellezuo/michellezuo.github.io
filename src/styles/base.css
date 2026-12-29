@@ -81,6 +81,7 @@ a:hover { color: var(--olive-deep); }
 .btn:hover { background: var(--ink); color: var(--paper); }
 .btn--solid { background: var(--ink); color: var(--paper); }
 .btn--solid:hover { background: var(--olive-deep); border-color: var(--olive-deep); color: var(--paper); }
+.btn--sm { padding: 0.52rem 0.85rem; font-size: var(--t-micro); letter-spacing: 0.08em; gap: 0.4rem; }
 .btn--quiet { border-color: var(--line); }
 .btn--quiet:hover { border-color: var(--ink); }
 

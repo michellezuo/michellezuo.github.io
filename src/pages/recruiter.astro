@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Figure from '../components/Figure.astro';
+import Footer from '../components/Footer.astro';
 import { site, education, experience, skills } from '../data/site.ts';
 import { recruiterProjects } from '../data/site.ts';
 import { allProjects, allResearch } from '../lib/content.ts';
@@ -29,16 +30,16 @@ const picked = recruiterProjects
       <div>
         <h1>{site.name}</h1>
         <p class="rec__lead">
-          Mathematics and computer science at Duke (class of 2030). Research in quantum algorithms and
+          Mathematics and computer science at Duke (class of 2029). Research in quantum algorithms and
           electoral geography, with an arXiv preprint under review; applied data work for a YC-backed
           startup; and projects I’ve shipped end to end. Looking for software engineering and research
           internships.
         </p>
         <p class="rec__actions">
-          <a class="btn btn--solid" href={url(site.resume)} target="_blank" rel="noopener">Download resume (PDF)</a>
-          <a class="btn" href={`mailto:${site.email}`}>{site.email}</a>
-          <a class="btn btn--quiet" href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
-          <a class="btn btn--quiet" href={site.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
+          <a class="btn btn--sm btn--solid" href={url(site.resume)} target="_blank" rel="noopener">Resume (PDF)</a>
+          <a class="btn btn--sm" href={`mailto:${site.email}`}>{site.email}</a>
+          <a class="btn btn--sm btn--quiet" href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
+          <a class="btn btn--sm btn--quiet" href={site.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
         </p>
       </div>
       <Figure class="rec__photo" src="about/michelle.jpg" alt="Portrait of Michelle Zuo" ratio="1 / 1" eager sizes="220px" />
@@ -127,6 +128,8 @@ const picked = recruiterProjects
       </p>
     </section>
   </main>
+
+  <Footer />
 </Base>
 
 <style is:global>
@@ -141,7 +144,8 @@ const picked = recruiterProjects
   .rec__hero { display: flex; gap: var(--space-5); align-items: start; justify-content: space-between; }
   .rec__hero h1 { font-size: var(--t-h1); }
   .rec__lead { max-width: 60ch; margin-top: var(--space-3); color: var(--ink-soft); font-size: 1.05rem; }
-  .rec__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+  /* one line on a laptop; wraps only when there is genuinely no room */
+  .rec__actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: var(--space-4); }
   .rec__hero .fig { width: 200px; flex: none; }
 
   .rec__sec { margin-top: var(--space-6); border-top: 1px solid var(--line); padding-top: var(--space-4); }

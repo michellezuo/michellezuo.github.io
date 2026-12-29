@@ -26,7 +26,7 @@ export const education = [
     school: 'Duke University',
     place: 'Durham, NC',
     detail: 'Major in Mathematics and Computer Science',
-    dates: 'Aug 2026 – May 2030 (expected)',
+    dates: 'Aug 2026 – May 2029 (expected)',
     notes: ['Coursework: Data Structures and Algorithms, Linear Algebra with Proofs, Advanced Problem Solving Seminar'],
   },
   {

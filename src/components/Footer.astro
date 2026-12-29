@@ -1,30 +1,96 @@
 ---
 import { site } from '../data/site.ts';
 import { url } from '../lib/url.ts';
+
+/** A slim bar pinned to the bottom of every page: links on the left, how to
+    reach me on the right, and the page showing through behind it. */
 const year = new Date().getFullYear();
 ---
-<footer class="foot no-print">
-  <div class="page foot__inner">
-    <div>
-      <p class="foot__word">Thanks for looking around.</p>
-      <p class="meta">© {year} {site.name} · Built with Astro, hosted on GitHub Pages</p>
-    </div>
-    <ul class="foot__links">
-      <li><a href={`mailto:${site.email}`}>Email</a></li>
-      <li><a href={site.github} target="_blank" rel="noopener">GitHub ↗</a></li>
-      <li><a href={site.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a></li>
-      <li><a href={url(site.resume)} target="_blank" rel="noopener">Resume ↗</a></li>
-      <li><a href={url('recruiter/')}>Recruiter mode</a></li>
-      <li><a href={url('')}>Back to the camera</a></li>
+<footer class="bar no-print">
+  <div class="bar__inner">
+    <ul class="bar__links">
+      <li>
+        <a href={site.github} target="_blank" rel="noopener" aria-label="GitHub (opens in a new tab)" title="GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+          </svg>
+        </a>
+      </li>
+      <li>
+        <a href={site.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn (opens in a new tab)" title="LinkedIn">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M13.63 0H2.37A2.35 2.35 0 0 0 0 2.32v11.36A2.35 2.35 0 0 0 2.37 16h11.26A2.35 2.35 0 0 0 16 13.68V2.32A2.35 2.35 0 0 0 13.63 0ZM4.94 13.6H2.72V6.07h2.22ZM3.83 5.04a1.29 1.29 0 1 1 0-2.58 1.29 1.29 0 0 1 0 2.58Zm9.78 8.56h-2.22V9.72c0-.99-.35-1.66-1.23-1.66-.67 0-1.07.45-1.25.89-.06.16-.08.37-.08.59v4.06H6.61s.03-6.59 0-7.53h2.22v1.07c.3-.46.82-1.11 2-1.11 1.47 0 2.57.95 2.57 3Z"/>
+          </svg>
+        </a>
+      </li>
+      <li><a class="bar__text" href={url(site.resume)} target="_blank" rel="noopener">Resume ↗</a></li>
+      <li class="bar__wide"><a class="bar__text" href={url('recruiter/')}>Recruiter mode</a></li>
+      <li class="bar__wide"><a class="bar__text" href={url('')}>Back to the camera</a></li>
     </ul>
+
+    <p class="bar__contact">
+      <span class="bar__label">Contact:</span>
+      <a href={`mailto:${site.email}`}>{site.email}</a>
+      <span class="bar__wide bar__copy">· © {year}</span>
+    </p>
   </div>
 </footer>
 
-<style>
-  .foot { border-top: 1px solid var(--line); margin-top: var(--space-8); padding-block: var(--space-6) var(--space-5); background: var(--paper-3); }
-  .foot__inner { display: flex; flex-wrap: wrap; gap: var(--space-5); justify-content: space-between; align-items: end; }
-  .foot__word { font-family: var(--serif); font-size: 1.6rem; margin-bottom: 0.4rem; }
-  .foot__links { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); list-style: none; padding: 0; }
-  .foot__links a { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; color: var(--ink-soft); }
-  .foot__links a:hover { color: var(--ink); text-decoration: underline; }
+<style is:global>
+  /* room for the bar, so it never sits on top of the last line of a page */
+  body:has(.bar) { padding-bottom: 3.6rem; }
+
+  /* Starts nearly solid, so the text is readable anywhere. Only a browser that
+     can actually blur gets the translucent version — written as two rules
+     because the CSS minifier collapses a prefixed/unprefixed pair in one rule
+     into the -webkit- one alone, which would leave Firefox see-through. */
+  .bar {
+    position: fixed; inset: auto 0 0; z-index: 30;
+    background: color-mix(in srgb, var(--paper) 96%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    .bar {
+      background: color-mix(in srgb, var(--paper) 68%, transparent);
+      backdrop-filter: blur(14px) saturate(1.15);
+    }
+  }
+  /* older Safari, which only knows the prefixed property. Kept in its own
+     block: in one rule the minifier drops whichever it thinks is redundant. */
+  @supports ((-webkit-backdrop-filter: blur(1px)) and (not (backdrop-filter: blur(1px)))) {
+    .bar {
+      background: color-mix(in srgb, var(--paper) 68%, transparent);
+      -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    }
+  }
+
+  .bar__inner {
+    width: min(100% - 2.5rem, var(--page)); margin-inline: auto;
+    min-height: 3.1rem; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  }
+
+  .bar__links { display: flex; align-items: center; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+  .bar__links a { display: flex; align-items: center; color: var(--ink-soft); text-decoration: none; transition: color var(--t-fast) var(--ease); }
+  .bar__links a:hover { color: var(--ink); }
+  .bar__links svg { width: 17px; height: 17px; fill: currentColor; }
+  .bar__links a:has(svg) { padding: 0.3rem; }
+
+  .bar__text, .bar__contact {
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .bar__contact { color: var(--ink-soft); margin: 0; display: flex; gap: 0.5rem; align-items: baseline; }
+  .bar__contact a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+  .bar__contact a:hover { border-color: currentColor; }
+  .bar__label { opacity: 0.75; }
+
+  @media (max-width: 760px) {
+    body:has(.bar) { padding-bottom: 3.2rem; }
+    .bar__inner { width: calc(100% - 1.6rem); gap: var(--space-2); min-height: 2.8rem; }
+    .bar__wide { display: none; }
+    .bar__contact { letter-spacing: 0.06em; }
+    .bar__contact a { font-size: 0.66rem; }
+  }
+  @media (max-width: 420px) {
+    .bar__label { display: none; }
+  }
 </style>
