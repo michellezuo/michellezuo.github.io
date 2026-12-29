@@ -65,6 +65,9 @@ export const camera = {
     { action: 'next', label: 'Next photo', hint: 'Next photo', x: 1408, y: 606, r: 46 },
     { action: 'ok', label: 'OK: open the selected menu item', hint: 'Open', x: 1290, y: 606, r: 68 },
 
+    { action: 'peek', label: 'Look through the viewfinder', hint: 'Look through the viewfinder', x: 462, y: 146, w: 162, h: 82 },
+    { action: 'sound', label: 'Sound: off', hint: 'Sound on / off', x: 1358, y: 304, w: 128, h: 102 },
+
     { action: 'menu', label: 'Menu', hint: 'Jump into the menu', x: 1140, y: 866, r: 48 },
     { action: 'protect', label: 'Delete: these are protected', hint: 'Delete', x: 1440, y: 866, r: 48 },
   ] as Control[],
@@ -80,4 +83,18 @@ export const camera = {
 
   /** How long each photo holds in movie mode, in milliseconds. */
   slideshowMs: 3200,
+
+  /**
+   * The camera's sounds, made in the browser rather than loaded from files.
+   * Off until the visitor presses the speaker, and remembered after that.
+   */
+  sound: {
+    /** Nothing plays until this is switched on, so a page never makes noise by itself. */
+    defaultOn: false,
+    storageKey: 'camera-sound',
+    volume: 0.22,
+  },
+
+  /** How long the viewfinder stays dimmed before the screen comes back, in milliseconds. */
+  peekMs: 2400,
 };

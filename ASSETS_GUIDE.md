@@ -44,9 +44,16 @@ the line under the camera, so you can see whether your numbers line up.
 | OK | Opens the selected menu item. |
 | MENU | Jumps into the menu. |
 | Delete | Says PROTECTED. Nothing is deletable. |
+| Viewfinder | Dims the screen as though you had your eye to it: just the photo, for a few seconds. |
+| Speaker holes | Sound on or off. **Off until pressed**, then remembered on that browser. |
 | Green lamp | Blinks as the photo changes. |
 | Amber lamp | Stays on while the slideshow runs. |
 | Strap | Sways when you touch it. |
+
+**Sound** is two clicks made in the browser — no audio files — in `src/data/camera.ts` under
+`sound`: a two-part shutter and a quiet tick as the frame changes. It never plays until someone
+presses the speaker, so the page is silent on arrival. `volume` there changes how loud, and
+`defaultOn: true` would start it on, which I'd leave alone on a page recruiters open.
 
 A control your own drawing doesn't have can simply be deleted from the `buttons` list; the rest keep
 working. If you add one, give it an `action` that already exists in the list above.

@@ -43,6 +43,7 @@ const menu = nav.filter((n) => n.href !== 'archive/');
         <span class="lcd__batt"><i></i></span>
       </div>
       <div class="lcd__flash" data-flash aria-hidden="true"></div>
+      <div class="lcd__peek" data-peek-veil aria-hidden="true"></div>
 
       <div class="lcd__body">
         <div class="lcd__intro">
@@ -81,7 +82,7 @@ const menu = nav.filter((n) => n.href !== 'archive/');
     {camera.buttons.map((b) => (
       <button
         type="button"
-        class="camera__btn"
+        class={`camera__btn ${b.r ? '' : 'camera__btn--rect'}`}
         data-action={b.action}
         data-hint={b.hint}
         style={b.r
@@ -213,6 +214,18 @@ const menu = nav.filter((n) => n.href !== 'archive/');
   .camera__btn:active, .camera__btn[data-press] { background: rgba(89, 75, 62, 0.24); scale: 0.94; }
   .camera__btn:focus-visible { outline: 2px solid var(--olive-deep); outline-offset: 2px; }
   .camera__btn[data-on] { background: rgba(199, 210, 182, 0.42); box-shadow: inset 0 0 0 2px rgba(124, 132, 107, 0.55); }
+  .camera__btn--rect { border-radius: 6px; }
+
+  /* looking through the viewfinder: the screen gives way to the photograph */
+  .lcd__peek {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    transition: opacity var(--t-slow) var(--ease);
+    background: radial-gradient(118% 92% at 50% 50%, transparent 38%, rgba(12, 11, 9, 0.55) 72%, rgba(12, 11, 9, 0.92) 100%);
+  }
+  .lcd[data-peek] .lcd__peek { opacity: 1; }
+  .lcd[data-peek] .lcd__wash { opacity: 0.25; }
+  .lcd[data-peek] .lcd__body, .lcd[data-peek] .lcd__hud { opacity: 0; pointer-events: none; }
+  .lcd__wash, .lcd__body, .lcd__hud { transition: opacity var(--t-slow) var(--ease); }
 
   /* shutter flash across the screen */
   .lcd__flash { position: absolute; inset: 0; background: #fffdf6; opacity: 0; pointer-events: none; }
@@ -290,6 +303,65 @@ const menu = nav.filter((n) => n.href !== 'archive/');
     const id = (i: number) => 'IMG_' + String(i + 1).padStart(4, '0');
     const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 
+    /* ---- the camera's sounds ----
+       Synthesised here rather than loaded as files, and silent until the
+       visitor presses the speaker: a page should never make a noise on its
+       own. The choice is remembered. */
+    const SOUND = camera.sound;
+    let soundOn = SOUND.defaultOn;
+    try {
+      const saved = localStorage.getItem(SOUND.storageKey);
+      if (saved) soundOn = saved === 'on';
+    } catch { /* private browsing: just use the default */ }
+
+    let audio: AudioContext | null = null;
+    const ctx = () => {
+      if (!soundOn) return null;
+      type WithWebkit = typeof window & { webkitAudioContext?: typeof AudioContext };
+      const Ctor = window.AudioContext ?? (window as WithWebkit).webkitAudioContext;
+      if (!Ctor) return null;
+      audio ??= new Ctor();
+      if (audio.state === 'suspended') void audio.resume();
+      return audio;
+    };
+
+    /** A short burst of filtered noise: the body of a mechanical click. */
+    const click = (at: number, ms: number, gain: number, hz: number, q = 1) => {
+      const a = ctx();
+      if (!a) return;
+      const frames = Math.max(1, Math.floor((a.sampleRate * ms) / 1000));
+      const buf = a.createBuffer(1, frames, a.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < frames; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / frames) ** 2;   // decays away fast
+      }
+      const src = a.createBufferSource();
+      src.buffer = buf;
+      const band = a.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = hz;
+      band.Q.value = q;
+      const vol = a.createGain();
+      vol.gain.value = gain * SOUND.volume;
+      src.connect(band).connect(vol).connect(a.destination);
+      src.start(a.currentTime + at / 1000);
+    };
+
+    /** Mirror up, shutter across: two clicks a breath apart. */
+    const shutterSound = () => { click(0, 26, 1, 2400, 0.8); click(48, 60, 0.75, 1200, 0.7); };
+    /** The quiet tick of the frame moving on. */
+    const tickSound = () => click(0, 14, 0.42, 3200, 1.6);
+
+    const setSound = (on: boolean) => {
+      soundOn = on;
+      try { localStorage.setItem(SOUND.storageKey, on ? 'on' : 'off'); } catch { /* ignore */ }
+      const btn = root.querySelector<HTMLButtonElement>('[data-action="sound"]');
+      btn?.toggleAttribute('data-on', on);
+      btn?.setAttribute('aria-pressed', String(on));
+      const label = btn?.querySelector('.visually-hidden');
+      if (label) label.textContent = on ? 'Sound: on' : 'Sound: off';
+    };
+
     /** A lamp blinks for a moment, the way a camera's does when it is busy. */
     const pulse = (lamp: HTMLElement | null, ms = 420) => {
       if (!lamp) return;
@@ -326,6 +398,7 @@ const menu = nav.filter((n) => n.href !== 'archive/');
       photos.forEach((el, n) => (el.hidden = n !== shot));
       if (frame) frame.textContent = id(shot);
       pulse(lampReady);            // the green lamp blinks as the frame changes
+      tickSound();
     };
 
     const setZoom = (z: number) => {
@@ -356,6 +429,21 @@ const menu = nav.filter((n) => n.href !== 'archive/');
       show(shot + 1);
     };
 
+    /** Put your eye to the viewfinder: the screen furniture gets out of the way. */
+    const lcd = root.querySelector<HTMLElement>('.lcd');
+    let peekTimer = 0;
+    const peek = (force?: boolean) => {
+      const on = force ?? !lcd?.hasAttribute('data-peek');
+      window.clearTimeout(peekTimer);
+      if (!on) return lcd?.removeAttribute('data-peek');
+      lcd?.setAttribute('data-peek', '');
+      root.querySelector('[data-action="peek"]')?.setAttribute('data-on', '');
+      peekTimer = window.setTimeout(() => {
+        lcd?.removeAttribute('data-peek');
+        root.querySelector('[data-action="peek"]')?.removeAttribute('data-on');
+      }, camera.peekMs);
+    };
+
     const setMode = (next: Mode) => {
       pulse(lampReady, 220);        // always answer the press, even if the mode is unchanged
       mode = next;
@@ -371,6 +459,7 @@ const menu = nav.filter((n) => n.href !== 'archive/');
 
     const actions: Record<string, () => void> = {
       enter: () => {
+        shutterSound();
         // in photo mode the shutter takes a picture first, then goes in
         if (mode !== 'photo') return enter?.click();
         flash?.setAttribute('data-on', '');
@@ -394,10 +483,17 @@ const menu = nav.filter((n) => n.href !== 'archive/');
       'mode-movie': () => setMode('movie'),
       'mode-photo': () => setMode('photo'),
       protect: () => say('PROTECTED'),
+      peek: () => peek(),
+      sound: () => {
+        setSound(!soundOn);
+        if (soundOn) shutterSound();      // so you hear what you just switched on
+        say(soundOn ? 'SOUND ON' : 'SOUND OFF');
+      },
     };
 
     root.querySelectorAll<HTMLButtonElement>('.camera__btn').forEach((b) => {
       b.addEventListener('click', () => {
+        if (b.dataset.action !== 'peek') peek(false);   // any other control ends the look
         b.setAttribute('data-press', '');
         window.setTimeout(() => b.removeAttribute('data-press'), 120);
         actions[b.dataset.action ?? '']?.();
@@ -441,6 +537,7 @@ const menu = nav.filter((n) => n.href !== 'archive/');
     });
 
     setMode('review');
+    setSound(soundOn);
     rec?.setAttribute('data-paused', '');
   }
 </script>
