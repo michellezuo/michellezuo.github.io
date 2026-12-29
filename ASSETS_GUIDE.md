@@ -27,8 +27,29 @@ top of it, so swapping the drawing changes nothing else.
 4. Do the same for each button you want to work: centre `x`, centre `y` and radius `r`. Delete any
    your drawing doesn't have; nothing breaks if a button is missing.
 
-Run `npm run dev` while you do this — the buttons highlight when you hover them, so you can see
-whether your numbers line up.
+Run `npm run dev` while you do this — each control highlights as you hover it and names itself in
+the line under the camera, so you can see whether your numbers line up.
+
+**What each control does** (all of it is in `src/data/camera.ts` and `src/components/Camera.astro`):
+
+| Control | |
+|---|---|
+| Shutter (top) | Enters the archive. In photo mode it flashes the screen first. |
+| ▶ / movie / camera icons | The three modes: review, movie (plays the photos by itself), photo. |
+| Mode switch | Its knob slides to whichever mode is on. |
+| ▶ round button | Plays or pauses the slideshow. |
+| − / + rocker | Zooms the photo on screen. At either end it says MIN or MAX. |
+| Pad: up / down | Moves through the menu. |
+| Pad: left / right | Previous and next photo. Taking the wheel pauses the slideshow. |
+| OK | Opens the selected menu item. |
+| MENU | Jumps into the menu. |
+| Delete | Says PROTECTED. Nothing is deletable. |
+| Green lamp | Blinks as the photo changes. |
+| Amber lamp | Stays on while the slideshow runs. |
+| Strap | Sways when you touch it. |
+
+A control your own drawing doesn't have can simply be deleted from the `buttons` list; the rest keep
+working. If you add one, give it an `action` that already exists in the list above.
 
 **The photo behind the screen text:** the list at the bottom of `src/data/camera.ts`. Any photo in
 `public/images/photography/` works; the left and right buttons flip between them.

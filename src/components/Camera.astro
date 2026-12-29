@@ -5,10 +5,14 @@ import { url, img } from '../lib/url.ts';
 
 /* Everything is positioned in the artwork's own coordinates, turned into
    percentages, so replacing the drawing only means editing src/data/camera.ts. */
-const { width: W, height: H, screen: S, strap } = camera;
+const { width: W, height: H, screen: S, strap, lamps, modeSwitch: SW } = camera;
 const pct = (v: number, total: number) => `${(v / total) * 100}%`;
-const screenBox = `left:${pct(S.x, W)};top:${pct(S.y, H)};width:${pct(S.w, W)};height:${pct(S.h, H)}`;
-const strapBox = strap ? `left:${pct(strap.x, W)};top:${pct(strap.y, H)};width:${pct(strap.w, W)};height:${pct(strap.h, H)}` : '';
+/** Place a box given in artwork pixels, as percentages of the artwork. */
+const box = (x: number, y: number, w: number, h: number) =>
+  `left:${pct(x, W)};top:${pct(y, H)};width:${pct(w, W)};height:${pct(h, H)}`;
+const dot = (c: { x: number; y: number; r: number }) => box(c.x - c.r, c.y - c.r, c.r * 2, c.r * 2);
+const screenBox = box(S.x, S.y, S.w, S.h);
+const strapBox = strap ? box(strap.x, strap.y, strap.w, strap.h) : '';
 const date = new Date();
 const stamp = `${String(date.getMonth() + 1).padStart(2, '0')} / ${String(date.getDate()).padStart(2, '0')} / ${date.getFullYear()}`;
 const menu = nav.filter((n) => n.href !== 'archive/');
@@ -29,13 +33,16 @@ const menu = nav.filter((n) => n.href !== 'archive/');
       <div class="lcd__wash"></div>
 
       <div class="lcd__hud" aria-hidden="true">
-        <span class="lcd__rec">▶</span>
+        <span class="lcd__rec" data-rec>▶</span>
         <span data-frame>IMG_0001</span>
+        <span class="lcd__mode" data-mode-label>REVIEW</span>
         <span class="lcd__spacer"></span>
+        <span class="lcd__flag" data-flag hidden></span>
         <span data-zoom>1.0×</span>
         <span>{stamp}</span>
         <span class="lcd__batt"><i></i></span>
       </div>
+      <div class="lcd__flash" data-flash aria-hidden="true"></div>
 
       <div class="lcd__body">
         <div class="lcd__intro">
@@ -62,12 +69,24 @@ const menu = nav.filter((n) => n.href !== 'archive/');
     </div>
 
     <!-- camera buttons: real controls sitting over the drawn ones -->
+    <!-- the two indicator lamps, lit by what the camera is doing -->
+    <span class="lamp lamp--ready" data-lamp-ready style={dot(lamps.ready)} aria-hidden="true"></span>
+    <span class="lamp lamp--busy" data-lamp-busy style={dot(lamps.busy)} aria-hidden="true"></span>
+
+    <!-- mode switch: the knob slides between the three icons -->
+    <span class="knob" data-knob style={box(SW.stops[0], SW.track.y + (SW.track.h - SW.knob.h) / 2, SW.knob.w, SW.knob.h)} aria-hidden="true">
+      <i></i><i></i><i></i>
+    </span>
+
     {camera.buttons.map((b) => (
       <button
         type="button"
         class="camera__btn"
         data-action={b.action}
-        style={`left:${pct(b.x - b.r, W)};top:${pct(b.y - b.r, H)};width:${pct(b.r * 2, W)};height:${pct(b.r * 2, H)}`}
+        data-hint={b.hint}
+        style={b.r
+          ? box(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2)
+          : box(b.x, b.y, b.w ?? 0, b.h ?? 0)}
       >
         <span class="visually-hidden">{b.label}</span>
       </button>
@@ -75,8 +94,11 @@ const menu = nav.filter((n) => n.href !== 'archive/');
   </div>
 
   <p class="camera__hint no-print">
-    <span aria-hidden="true">↑↓</span> move through the menu · <span aria-hidden="true">←→</span> flip through photos ·
-    <kbd>Enter</kbd> opens · or just use the buttons
+    <span data-hint-default>
+      <span aria-hidden="true">↑↓</span> move through the menu · <span aria-hidden="true">←→</span> flip through photos ·
+      <kbd>Enter</kbd> opens · every button on the body works
+    </span>
+    <span class="camera__hint-live" data-hint-live hidden></span>
   </p>
 </div>
 
@@ -88,7 +110,37 @@ const menu = nav.filter((n) => n.href !== 'archive/');
     filter: drop-shadow(0 40px 70px rgba(89, 75, 62, 0.28));
   }
   .camera__art, .camera__strap { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .camera__strap { inset: auto; pointer-events: none; }
+  /* the strap hangs from its top, so it swings from there when touched */
+  .camera__strap {
+    inset: auto; transform-origin: 64% 4%; cursor: grab;
+    transition: rotate var(--t-slow) var(--ease);
+  }
+  .camera__strap:hover, .camera__strap:focus-visible { animation: sway 2.6s var(--ease) 1; }
+  @keyframes sway {
+    0% { rotate: 0deg }
+    18% { rotate: 4.2deg }
+    40% { rotate: -3deg }
+    60% { rotate: 1.9deg }
+    78% { rotate: -1.1deg }
+    100% { rotate: 0deg }
+  }
+
+  /* --- indicator lamps --- */
+  .lamp { position: absolute; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 180ms var(--ease); }
+  .lamp--ready { background: #9fe07a; box-shadow: 0 0 10px 4px rgba(142, 214, 102, 0.85), 0 0 26px 10px rgba(142, 214, 102, 0.4); }
+  .lamp--busy { background: #ffc46b; box-shadow: 0 0 9px 4px rgba(255, 180, 90, 0.8), 0 0 22px 9px rgba(255, 180, 90, 0.35); }
+  .lamp[data-on] { opacity: 1; }
+  .lamp--busy[data-on] { animation: blink 1.4s steps(1, end) infinite; }
+  @keyframes blink { 0%, 55% { opacity: 1 } 56%, 100% { opacity: 0.12 } }
+
+  /* --- mode switch knob --- */
+  .knob {
+    position: absolute; border-radius: 99px; pointer-events: none;
+    background: linear-gradient(145deg, #faf9f6 0%, #d0ccc4 45%, #97928a 100%);
+    border: 1px solid #77726a; display: flex; align-items: center; justify-content: center; gap: 9%;
+    transition: left var(--t-slow) var(--ease);
+  }
+  .knob i { width: 2px; height: 54%; background: #6f6a61; box-shadow: 1px 0 0 rgba(255, 255, 255, 0.9); }
 
   /* --- screen --- */
   .lcd {
@@ -97,7 +149,8 @@ const menu = nav.filter((n) => n.href !== 'archive/');
     container-type: inline-size;
   }
   .lcd__photos, .lcd__wash { position: absolute; inset: 0; }
-  .lcd__photos img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-slow) var(--ease); }
+  .lcd__photos img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-slow) var(--ease), opacity 420ms var(--ease); }
+  .lcd__photos img[data-fading] { opacity: 0; }
   .lcd__wash {
     background:
       linear-gradient(105deg, rgba(10, 10, 9, 0.9) 0%, rgba(10, 10, 9, 0.66) 46%, rgba(10, 10, 9, 0.46) 100%),
@@ -152,12 +205,33 @@ const menu = nav.filter((n) => n.href !== 'archive/');
   .lcd__recruiter-note { display: block; margin-top: 0.5cqw; font-size: 1.55cqw; letter-spacing: 0.08em; text-transform: none; color: var(--lcd-dim); }
 
   /* --- buttons on the body --- */
-  .camera__btn { position: absolute; border: 0; background: transparent; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .camera__btn {
+    position: absolute; border: 0; background: transparent; border-radius: 50%; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: background var(--t-fast) var(--ease), scale 90ms var(--ease);
+  }
   .camera__btn:hover { background: rgba(255, 255, 255, 0.28); }
-  .camera__btn:active { background: rgba(89, 75, 62, 0.22); }
+  .camera__btn:active, .camera__btn[data-press] { background: rgba(89, 75, 62, 0.24); scale: 0.94; }
   .camera__btn:focus-visible { outline: 2px solid var(--olive-deep); outline-offset: 2px; }
+  .camera__btn[data-on] { background: rgba(199, 210, 182, 0.42); box-shadow: inset 0 0 0 2px rgba(124, 132, 107, 0.55); }
 
-  .camera__hint { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.1em; color: var(--ink-soft); text-align: center; }
+  /* shutter flash across the screen */
+  .lcd__flash { position: absolute; inset: 0; background: #fffdf6; opacity: 0; pointer-events: none; }
+  .lcd__flash[data-on] { animation: flash 420ms var(--ease) 1; }
+  @keyframes flash { 0% { opacity: 0 } 8% { opacity: 0.92 } 100% { opacity: 0 } }
+
+  .lcd__mode { letter-spacing: 0.22em; color: #c7d2b6; }
+  .lcd__rec[data-paused] { opacity: 0.45; }
+  .lcd__flag { color: #e7dcc4; letter-spacing: 0.16em; }
+
+  /* Fixed height on purpose: this line swaps text as controls are hovered, and
+     any change in its height would nudge the whole centred camera — enough to
+     lose a click between pressing and releasing. */
+  .camera__hint {
+    font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.1em; color: var(--ink-soft);
+    height: 1.9rem; display: flex; align-items: center; justify-content: center; text-align: center;
+  }
+  .camera__hint kbd { line-height: 1; }
+  .camera__hint-live { color: var(--ink); }
   .camera__hint kbd { font: inherit; border: 1px solid var(--line); padding: 0.1em 0.4em; border-radius: 2px; }
 
   /* On a phone the camera body would leave the screen unreadable, so the
@@ -165,7 +239,7 @@ const menu = nav.filter((n) => n.href !== 'archive/');
   @media (max-width: 760px) {
     .camera { width: 100%; }
     .camera__stage { aspect-ratio: auto !important; width: 100%; filter: none; }
-    .camera__art, .camera__strap, .camera__btn { display: none; }
+    .camera__art, .camera__strap, .camera__btn, .lamp, .knob { display: none; }
     .lcd { position: static; width: 100% !important; height: auto !important; min-height: 76dvh; border: 1px solid var(--line); }
     .lcd__hud { font-size: 0.62rem; padding: 0.8rem 1rem 0; gap: 0.7rem; }
     .lcd__batt { width: 1.5rem; height: 0.75rem; }
@@ -185,16 +259,53 @@ const menu = nav.filter((n) => n.href !== 'archive/');
 </style>
 
 <script>
+  import { camera } from '../data/camera.ts';
+
   const root = document.querySelector<HTMLElement>('[data-camera]');
   if (root) {
     const items = [...root.querySelectorAll<HTMLAnchorElement>('[data-item]')];
     const photos = [...root.querySelectorAll<HTMLImageElement>('[data-photo]')];
+    const enter = root.querySelector<HTMLAnchorElement>('[data-enter]');
     const frame = root.querySelector<HTMLElement>('[data-frame]');
     const zoomOut = root.querySelector<HTMLElement>('[data-zoom]');
-    const enter = root.querySelector<HTMLAnchorElement>('[data-enter]');
-    let sel = -1, shot = 0, zoom = 1;
+    const modeLabel = root.querySelector<HTMLElement>('[data-mode-label]');
+    const rec = root.querySelector<HTMLElement>('[data-rec]');
+    const flag = root.querySelector<HTMLElement>('[data-flag]');
+    const flash = root.querySelector<HTMLElement>('[data-flash]');
+    const knob = root.querySelector<HTMLElement>('[data-knob]');
+    const lampReady = root.querySelector<HTMLElement>('[data-lamp-ready]');
+    const lampBusy = root.querySelector<HTMLElement>('[data-lamp-busy]');
+    const hint = root.querySelector<HTMLElement>('[data-hint-live]');
+    const hintDefault = root.querySelector<HTMLElement>('[data-hint-default]');
+
+    const MODES = ['review', 'movie', 'photo'] as const;
+    type Mode = (typeof MODES)[number];
+
+    let sel = -1;
+    let shot = 0;
+    let zoom = 1;
+    let mode: Mode = 'review';
+    let timer = 0;
 
     const id = (i: number) => 'IMG_' + String(i + 1).padStart(4, '0');
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+
+    /** A lamp blinks for a moment, the way a camera's does when it is busy. */
+    const pulse = (lamp: HTMLElement | null, ms = 420) => {
+      if (!lamp) return;
+      lamp.setAttribute('data-on', '');
+      window.setTimeout(() => lamp.removeAttribute('data-on'), ms);
+    };
+
+    /** A word in the corner of the screen that fades after a beat. */
+    let flagTimer = 0;
+    const say = (text: string) => {
+      if (!flag) return;
+      flag.textContent = text;
+      flag.hidden = false;
+      window.clearTimeout(flagTimer);
+      flagTimer = window.setTimeout(() => (flag.hidden = true), 1800);
+    };
 
     const select = (i: number) => {
       sel = (i + items.length) % items.length;
@@ -203,19 +314,73 @@ const menu = nav.filter((n) => n.href !== 'archive/');
     };
 
     const show = (i: number) => {
-      shot = (i + photos.length) % photos.length;
+      const next = (i + photos.length) % photos.length;
+      if (next === shot) return;
+      const leaving = photos[shot];
+      shot = next;
+      // cross-fade, unless the visitor asked for less movement
+      if (!quiet.matches) {
+        leaving?.setAttribute('data-fading', '');
+        window.setTimeout(() => leaving?.removeAttribute('data-fading'), 420);
+      }
       photos.forEach((el, n) => (el.hidden = n !== shot));
       if (frame) frame.textContent = id(shot);
+      pulse(lampReady);            // the green lamp blinks as the frame changes
     };
 
     const setZoom = (z: number) => {
+      const was = zoom;
       zoom = Math.min(2.5, Math.max(1, Math.round(z * 10) / 10));
       photos.forEach((el) => (el.style.transform = `scale(${zoom})`));
-      if (zoomOut) zoomOut.textContent = zoom.toFixed(1) + '×';
+      if (zoomOut) zoomOut.textContent = zoom.toFixed(1) + '\u00d7';
+      // at either end, say so rather than appearing not to work
+      if (zoom === was) say(zoom === 1 ? 'MIN ZOOM' : 'MAX ZOOM');
+    };
+
+    const stop = () => {
+      window.clearInterval(timer);
+      timer = 0;
+      lampBusy?.removeAttribute('data-on');
+      rec?.setAttribute('data-paused', '');
+      root.querySelector('[data-action="play"]')?.removeAttribute('data-on');
+      root.querySelector('[data-action="mode-movie"]')?.removeAttribute('data-on');
+    };
+
+    const play = () => {
+      if (timer) return;
+      timer = window.setInterval(() => show(shot + 1), camera.slideshowMs);
+      lampBusy?.setAttribute('data-on', '');
+      rec?.removeAttribute('data-paused');
+      root.querySelector('[data-action="play"]')?.setAttribute('data-on', '');
+      root.querySelector('[data-action="mode-movie"]')?.setAttribute('data-on', '');
+      show(shot + 1);
+    };
+
+    const setMode = (next: Mode) => {
+      pulse(lampReady, 220);        // always answer the press, even if the mode is unchanged
+      mode = next;
+      const at = MODES.indexOf(mode);
+      if (knob) knob.style.left = (camera.modeSwitch.stops[at] / camera.width) * 100 + '%';
+      if (modeLabel) modeLabel.textContent = mode.toUpperCase();
+      MODES.forEach((m) =>
+        root.querySelector(`[data-action="mode-${m}"]`)?.toggleAttribute('data-on', m === mode && m !== 'movie')
+      );
+      if (mode === 'movie') play(); else stop();
+      if (mode === 'photo') say('READY');
     };
 
     const actions: Record<string, () => void> = {
-      enter: () => enter?.click(),
+      enter: () => {
+        // in photo mode the shutter takes a picture first, then goes in
+        if (mode !== 'photo') return enter?.click();
+        flash?.setAttribute('data-on', '');
+        pulse(lampReady, 300);
+        say('CAPTURED');
+        window.setTimeout(() => {
+          flash?.removeAttribute('data-on');
+          enter?.click();
+        }, 420);
+      },
       ok: () => (sel >= 0 ? items[sel]?.click() : enter?.click()),
       menu: () => select(sel < 0 ? 0 : sel),
       up: () => select(sel - 1),
@@ -224,11 +389,36 @@ const menu = nav.filter((n) => n.href !== 'archive/');
       next: () => show(shot + 1),
       'zoom-in': () => setZoom(zoom + 0.2),
       'zoom-out': () => setZoom(zoom - 0.2),
+      play: () => (timer ? (stop(), say('PAUSED')) : (setMode('movie'), say('PLAYING'))),
+      'mode-review': () => setMode('review'),
+      'mode-movie': () => setMode('movie'),
+      'mode-photo': () => setMode('photo'),
+      protect: () => say('PROTECTED'),
     };
 
-    root.querySelectorAll<HTMLButtonElement>('.camera__btn').forEach((b) =>
-      b.addEventListener('click', () => actions[b.dataset.action ?? '']?.())
-    );
+    root.querySelectorAll<HTMLButtonElement>('.camera__btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        b.setAttribute('data-press', '');
+        window.setTimeout(() => b.removeAttribute('data-press'), 120);
+        actions[b.dataset.action ?? '']?.();
+      });
+      // say what a control does, under the camera, before it is pressed
+      const tell = () => {
+        if (!hint || !b.dataset.hint) return;
+        hint.textContent = b.dataset.hint;
+        hint.hidden = false;
+        if (hintDefault) hintDefault.hidden = true;
+      };
+      const clear = () => {
+        if (!hint) return;
+        hint.hidden = true;
+        if (hintDefault) hintDefault.hidden = false;
+      };
+      b.addEventListener('mouseenter', tell);
+      b.addEventListener('focus', tell);
+      b.addEventListener('mouseleave', clear);
+      b.addEventListener('blur', clear);
+    });
 
     items.forEach((el, n) => el.addEventListener('focus', () => select(n)));
 
@@ -239,8 +429,18 @@ const menu = nav.filter((n) => n.href !== 'archive/');
         e.preventDefault();
         select(sel + (key === 'ArrowDown' ? 1 : -1));
       } else {
+        stop();                       // taking the wheel pauses the slideshow
         show(shot + (key === 'ArrowRight' ? 1 : -1));
       }
     });
+
+    // nothing to animate while the tab is in the background
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { if (timer) { stop(); root.dataset.resume = '1'; } }
+      else if (root.dataset.resume) { delete root.dataset.resume; play(); }
+    });
+
+    setMode('review');
+    rec?.setAttribute('data-paused', '');
   }
 </script>
